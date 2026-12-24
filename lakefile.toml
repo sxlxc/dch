@@ -12,3 +12,9 @@ rev = "5b56df99362532c46e1175381fbbdd755bd56030"
 
 [[lean_lib]]
 name = "DCH"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"

@@ -1,0 +1,84 @@
+version: "v0.4"
+project:
+  name: "Dynamic Planar Convex Hull"
+  authors: ["Yu Cong"]
+  responsible_maintainers: ["Yu Cong"]
+  license: "CC0-1.0"
+  description: >-
+    A single geometric pointer machine maintains the convex hull of a finite
+    set of planar points under insertions and deletions. With n points just
+    before an operation, it uses O(n+1) live records, including temporary
+    allocations. Updates take amortized O(log(n+2)) time. Extreme-point,
+    tangent and neighboring-vertex queries take worst-case O(log(n+2)) time.
+    The machine charges one step for exact real addition, subtraction or
+    multiplication. The repository also develops a semidynamic lower bound
+    and a merger construction. This submission compares Theorem 1 alone.
+classification:
+  arxiv: ["cs.CG", "cs.DS"]
+  msc2020: ["68U05", "68P05"]
+sources:
+  - title: "Dynamic Planar Convex Hull"
+    authors: ["Riko Jacob", "Gerth Stølting Brodal"]
+    id: "arXiv:1902.11169v1"
+    type: paper
+    location: "https://arxiv.org/abs/1902.11169v1"
+    relationship: formalizes
+    note: >-
+      Theorem 1 supplies the target bounds. The development specifies the
+      instruction set, input and output conventions and cost accounting
+      explicitly. Section 7 of the blueprint describes corrections to the
+      paper and alternative constructions used in the proofs.
+    author_endorsement: not-contacted
+status:
+  scope: >-
+    DCH.fullyDynamicHull starts from an empty set. Insertions require a new
+    point and deletions require a present point. On a nonempty hull, a
+    neighbor query requires a hull vertex. An extreme query returns any
+    maximizer. Tangent queries distinguish exterior, interior and boundary
+    points, with explicit behavior for degenerate hulls. Queries contribute
+    neither time nor credit to the update-only amortized bound.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+automation:
+  methods:
+    - method: autonomous
+      models: ["ChatGPT 6.3 Astra", "ChatGPT 6.2 Sol", "DeepSeek V4 Flash", "GLM 5.4"]
+      framework: "Codex and Sage-Turing Agent"
+      tool_setup: >-
+        AI agents carried out the Lean formalization and proof development.
+        Sage-Turing Agent is described at https://arxiv.org/abs/2611.21299.
+    - method: agent
+      framework: "Codex"
+      tool_setup: >-
+        Prepared the independent Challenge from the public specification,
+        the Solution import, Comparator configuration and registry metadata.
+  notes: >-
+    Yu Cong is the responsible project author and maintainer. AI performed
+    the entire mathematical formalization without human involvement in the
+    proof development. The model list describes the workflow as a whole.
+fidelity:
+  divergences: >-
+    The result concerns a geometric pointer machine with exact real arithmetic.
+    The word-RAM transfer in Section 2.2 is unproved. The ticket allocator uses
+    powers of three with bit length linear in the ticket index. The separate
+    Join–Delete construction tracks historical weights, leaving the stronger
+    current-size bound in Theorem 5 open here. See src/scope.tex for the
+    geometric conventions, corrections and changes to the construction.
+review:
+  status: unchecked
+  notes: >-
+    No human mathematical review or independent human audit of the statement
+    against the paper has been performed. The paper's authors have not been
+    contacted. Mechanical type checking does not establish fidelity to the paper.
+alignment:
+  namespace: DCH
+  statements:
+    - source: "Jacob and Brodal, arXiv:1902.11169v1, Theorem 1"
+      lean: "DCH.Palomar.fullyDynamicHull"
+      module: "Solution"
+      status: proved
+      note: >-
+        Solution derives the compared geometric pointer-machine statement from
+        DCH.fullyDynamicHull in DCH.Hull.Main by checking the operation encoding,
+        query classification and update charges case by case.
