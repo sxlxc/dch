@@ -1,0 +1,15 @@
+
+\newcommand{\notready}{}
+\newcommand{\printlegend}[1]{#1}
+\newcommand{\leanok}{{\normalfont\footnotesize[Lean]}\enspace\ignorespaces}
+\ExplSyntaxOn
+\cs_new_protected:Npn \dch_lean_name:n #1
+ {\str_map_inline:nn{#1}{##1\str_if_eq:nnT{##1}{.}{\allowbreak}
+  \str_if_eq:eeT{##1}{\c_underscore_str}{\allowbreak}}}
+\NewDocumentCommand{\lean}{m}
+ {\leavevmode\par\nopagebreak\noindent{\normalfont\footnotesize\raggedright
+  \clist_map_inline:nn{#1}{{\ttfamily\dch_lean_name:n{##1}}\hspace{.8em plus .4em}}\par}
+  \nopagebreak\noindent\ignorespaces}
+\NewDocumentCommand{\uses}{m}
+ {\clist_map_inline:nn{#1}{\vphantom{\ref{##1}}}\ignorespaces}
+\ExplSyntaxOff

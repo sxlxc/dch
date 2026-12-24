@@ -1,0 +1,26 @@
+# Lean and Lake build artifacts
+.lake/
+*.olean
+*.ilean
+
+# Lean Blueprint and plasTeX intermediates
+/lean_decls
+/web/
+/src/print.pdf
+/src/*.paux
+
+# LaTeX intermediates in source and output directories
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.xdv
+
+# Local Python environment and editor or OS files
+.venv/
+__pycache__/
+*.swp
+.DS_Store

@@ -1,0 +1,152 @@
+module
+
+public import DCH.Hull.ChartSlotCompanionFlatSite
+import Mathlib.Tactic
+
+/-! Charge an entire extractor rebuild, including the new public cache credit, to the displayed survivor count. -/
+@[expose] public section
+noncomputable section
+namespace DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Wire.Mounted
+open PointerMachine HeapFrame JoinDelete JoinDelete.Physical ExtractorGate
+open Merger.Physical (Cell Extends)
+open Merger.Physical.SourceSplice (setField set_read set_keys Thread)
+open Merger.Physical.SharedHandle (Creation.Ready)
+open Merger.Physical.SharedHandle.Alignment (Item locate addresses)
+open scoped Classical
+
+variable {H K J L : Rows 9} {A B : List Cell} {d : JoinDelete.Physical.Directory}
+  {S T : Finset Point} {l r child leaf root : ℕ} {m : ExtractorMove.Mem}
+variable (q : Mounted H K d S T A B l r child leaf root)
+
+open Merger.Physical (head Chain)
+open Merger.Physical.BridgeCode (Script Atom ops assign)
+variable {X : List Cell} {s : ExtractorMove.Mem} {pivot : Cell}
+
+open Grove.Prepare (PublicHeader)
+variable {i : ℕ} {c : Cell}
+
+open Grove.Prepare (PayloadAt TaggedRow)
+open Grove.Prepare.Operand.Index (Indexed cache_address)
+open JoinDelete.Physical.ForkPath (Detached Packet)
+variable {p : Point} {w : Word} {ps : List Point}
+
+open Paper
+variable {a b : Tree} {send : Bool} {rep : Rows 9 → Tree → Prop}
+  {budget : ℕ} {Q : Routine 16 9} {step : PhysicalStep Paper.Cache} {live : Point → Bool}
+
+open Paper.Refresh (Placed Origin operation run_origin)
+variable {cache : Paper.Cache} {table : Merger.LocatorTable} {f : Form}
+
+open Lift (Start Kept reg directory)
+open Lift.Companion (Packed native pin packed packed_runs withMarker)
+variable {s_ : Lift.Companion.Packed 16} {arena frame : Rows 6} {heap : Rows 9}
+  {mate : ℕ → ℕ} {g : Names}
+
+
+open Lift.Companion (allocate allocated growing_allocate)
+open Grove.Upward (readable External)
+open PointerMachine.RecordFields
+open FingerTree.Code.Link
+variable {u v : Lift.Raw 26} {base : ℕ}
+
+variable {t : Lift.Companion.Packed 16} {back : Rows 6} {next : ℕ → ℕ}
+
+open Grove (Family)
+
+variable {src : Driver}
+
+open Grove Grove.Prepare Grove.Prepare.Operand.Index
+open Parametric Kinetic
+open Outer (Block)
+variable {σ : Type} {op : Merger.Operations σ}
+  {rel : σ → Merger.Inputs → Merger.LocatorTable → Prop} {φ : σ → ℕ} {C : ℕ}
+  {hs : Merger.Spec op rel φ C} {ranks : Finset ℕ}
+  {x y : Cell} {node n : ℕ} {xs : List (Finset Point)} {work : ℕ}
+  {before after_ : Descent.Machine} {last_ : Destination hs ranks d p K}
+  {mid dst : ExtractorMove.Mem} {out : Block rel}
+
+open Merger.Physical.SharedHandle.Retained (read_live)
+open Merger.Physical.SourceSplice (Extends.read)
+
+variable {left right : Block rel} {Y : List Cell}
+
+open Grove.Upward (Shipment roundPacket reports prepaid)
+open JoinDelete.ReplyPath (remaining)
+
+
+variable {dst_ : Driver}
+
+variable {obj : Bearing hs ranks d K out root}
+  {deck : Bearing hs ranks d K ((BlockState.primary hs).erase out p).ret root}
+
+open Paper.Refresh (LowerTree)
+open Lift.Companion (launch)
+variable {target : Driver} {used : ℕ} {end_ : ExtractorMove.Mem}
+local notation "halo" => native (fetch dst_) heap
+local notation "delta" => Grove.packet out.lines p
+
+
+namespace Flat
+
+open Paper.Refresh (Promote.Leaf Promote.Stacks)
+open Merger.Physical.SourceSplice (Chain.hasPayload build_chain chain_fields)
+open Merger.Physical (Base)
+variable {z : Cell} {f₀ : Fin 9}
+
+variable {q}
+
+variable (setup : Setup q m s) (ext : Extends K m.heap) (own : Owners H d leaf (S∪T))
+
+open Paper.Refresh
+
+variable (count : Counted H l)
+
+open Merger.Physical.SourceSplice (shell_same base_not_shell ptr)
+variable (index : Grove.Prepare.Operand.Index.Indexed q)
+
+open Merger.Physical.PaperReplace.Direct.Symbolic
+open Online.Search (meter)
+local notation "credit₀" => (Merger.Physical.Handle.potential (Uniform.potential meter))
+local notation "rate₀" => (Uniform.rate meter+412+437)
+local notation "leafStep" => (CheckedRun.atForm publicOps (fun _ => true) Form.leaf)
+variable {sib : Node Paper.Cache} {ys : List Point} {cm : Paper.Cache} {tab : Merger.LocatorTable}
+
+def tariff (m : ℕ) := (rate₀+2048)*(1+m)
+
+theorem funded
+    {u : Tree} (run : CheckRun publicOps (.branch true .leaf .leaf) leafStep u b)
+    (init : u.tree=.fork a.tree (.leaf []) cache table) (done_ : b.tree=.fork sib (.leaf ys) cm tab)
+    (valid : a.tree.Valid Paper.layout) (need : needsExtraction a.store ∅)
+    (all_ : vertexFinset a.store=a.store) :
+    ForkPath.clock b-ForkPath.clock u+credit₀ cm≤tariff a.store.card := by
+  cases run with
+  | keep ok =>
+    rw [init] at ok
+    exact (ok (by simpa [Form.Needs,Node.store,TraversalState.store] using need)).elim
+  | @rebuild t ans c X m loc _ hist call loc' =>
+    dsimp only at init done_
+    obtain ⟨eq,left,_,_⟩ := Node.fork.inj init
+    obtain ⟨_,_,rfl,_⟩ := Node.fork.inj done_
+    cases Node.leaf.inj left
+    have same : c.store=a.store := congrArg Node.store eq
+    obtain ⟨time,units,_,change_⟩ := Promote.move_stats hist (eq.symm ▸ valid)
+
+    have old : Disjoint c.store ([] : List Point).toFinset := by simp
+    have vis : ([] : List Point).toFinset⊆vertexFinset (c.store∪([] : List Point).toFinset) := by simp
+    rw [extractList_set old vis] at change_
+    simp [same,all_] at change_
+    have len : (extractList c.store ([] : List Point).toFinset).length=a.store.card := by
+      rw [←List.toFinset_card_of_nodup (extractList_nodup ..),extractList_set old vis]
+      simp [same,all_]
+    let I := inputsAt false t.store (vertexFinset (c.store∪([] : List Point).toFinset))
+    obtain ⟨_,_,_,cost,_⟩ := public_spec.create_correct I (by simp [I,inputsAt,Merger.Inputs.Legal]) ans call
+    rw [same,List.toFinset_nil] at len
+    have empty : vertexFinset ∅=∅ := by rw [←upperChain_toFinset,SingletonEdit.Upper.empty,List.toFinset_nil]
+    simp only [ForkPath.clock,ForkPath.unitCost,tariff,time,units,len,I,inputsAt,ite_false,
+      Bool.false_eq_true,chain_length,change_,same,List.toFinset_nil,Finset.union_empty,all_,empty,
+      Finset.card_empty,add_zero,Nat.add_mul] at cost ⊢
+    omega
+
+end Flat
+
+end DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Wire.Mounted

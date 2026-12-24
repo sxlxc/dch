@@ -1,0 +1,540 @@
+\section{Separation certificates, monotonicity and searches}
+The coordinates and hull conventions here are those of \S3. The source for each
+paper number is in \texttt{topdown.tex}. Sections 4--9 first treat strict general
+position. Records at infinity below an end of a chain occur in its combinatorial
+order only. They have no real coordinates.
+
+\subsection{The witnesses carried by a certificate}
+
+\begin{definition}[Equality events, streaks and bridges, \S4.1--4.2]
+\label{def:streak}\lean{DCH.EqualityEvent,DCH.Streak,DCH.Bridge}\uses{def:hull}
+A finite equality event stores a point and the two incident chain pieces witnessing
+its membership in both upper boundaries, including their downward end rays.
+The left and right sides of a singleton are different incident pieces even
+when their geometric rays coincide. Store directed event occurrences.
+Streaks are the maximal successive intervals in the horizontal sweep on which
+the identity of the upper chain is constant. On common interior domains this is
+the strict sign of the difference of the two chain heights. On portions with a
+single chain record which chain exists. Keep side and incident edge information
+at the ends. A bridge is a maximal upper edge of the union with endpoints of
+opposite colors (membership in $A$ or $B$).
+\end{definition}
+
+\begin{lemma}[Bridge and crossing correspondence, \S4.2 and \S8.2]
+\label{lem:bridge-crossing}\lean{DCH.bridgeCorrespondence}\uses{def:streak}
+For positive-width chains in general position with overlapping horizontal
+domains, each finite crossing lies under a unique bridge, and each bridge
+spans its associated crossing, including crossings on end rays. A singleton
+above an opposite chain at its abscissa gives a left and a right event at
+the same coordinate. Use one for each incident bridge. For disjoint nonempty horizontal domains use
+a separate gap event with the two facing ends. It identifies the unique
+transition between the colors. With an empty input there is no bridge.
+\end{lemma}
+\begin{proof}
+The line through a candidate edge supports both chains exactly when it passes the
+two neighbor tests at each contact, using one-sided tests at ends. All chain
+slopes decrease from left to right, so the tests imply global support. Subtract
+the affine function of that supporting line. Between the contacts the height of
+the chain touching at the left decreases and the height of the one touching at
+the right increases. Their common domain therefore has at most one crossing
+in this span, including crossing a vertical side. Conversely a transverse
+crossing produces an upward slope jump in the upper envelope, which a supporting
+edge must span. An inherited edge cannot span that crossing while supporting
+both colors. The side case follows by the same argument for a jump at entry
+to or exit from the common domain. In the disjoint case take the unique
+color-changing edge in the ordered union chain. This explicit case matters
+even for two singleton inputs. For a singleton above a spanning chain,
+walk the union hull through the singleton, giving the two bridges and their
+two incident side labels. For example $A=\{(0,5)\}$ and
+$B=\{(-1,0),(1,1)\}$ have both events at $(0,1/2)$. A singleton strictly
+below a spanning chain contributes no bridge.
+\end{proof}
+
+\begin{definition}[Shortcut, \S4.3]\label{def:shortcut}\lean{DCH.Shortcut,DCH.ClippedChain,DCH.Shortcut.Local,DCH.Unified.Merger.DisjointCore.StrictLocal,DCH.clippedRegion}\uses{def:hull}\leanok
+For a nonvertical line $h$, write $h^-$ for its closed lower half-plane.
+Clip $C_B=\mathrm{UC}(B)$ to $C_B\cap\bigcap_{h\in H_B}h^-$.
+The clipped chain $\bar B$ consists of the upper vertices of this region.
+The shortcut for $h$ is $h\cap C_B$ with its two cutting points. It is effective
+if some original vertex lies strictly above $h$. Its extent is the projection
+of that segment on the horizontal axis. Extents in each family are disjoint.
+Store the pair of input point records defining the line, which may outlive a
+deletion. Write $a,b$ for the top heights on the closed horizontal domains
+$D_A,D_B$. For $h$ on $B$ let $J_h=\{t\in D_B:b(t)\ge h(t)\}$, the
+projection of the finite shortcut. Local conservativeness requires $h(t)>a(t)$
+for $t\in J_h\cap D_A$. A designated common endpoint may instead have
+$b(t)=h(t)=a(t)$ there. Impose the symmetric condition on $H_A$, using
+the original heights on both sides. Algorithm~5 creates cuts strictly
+between neighboring certificate markers.
+\end{definition}
+
+\begin{lemma}[Local clipping and equality events, \S\S4.3--4.5]
+\label{lem:local-clipping}\lean{DCH.localClipPreservesGeometry,DCH.clipped_classification,DCH.Merger.front_unchanged,DCH.Shortcut.Local.shrink,DCH.Unified.Merger.DisjointCore.StrictLocal.shrink,DCH.Merger.SpliceView.clearance_after}\uses{def:shortcut}\leanok
+Locally conservative families preserve the intersection of the two upper
+boundaries, the polarity between events and the inside/boundary/outside
+classification of each point of either original closure relative to the
+opposite closure. A fixed cut stays locally conservative when either
+original closure shrinks, after discarding a cut that becomes ineffective.
+\end{lemma}
+\begin{proof}\leanok
+Intersecting each vertical fibre with the lower half-plane gives the new
+height $\min(b(t),h(t))$ on $D_B$. For a line joining two graph points at
+$x<y$, concavity gives $b\ge h$ on $[x,y]$ and $b\le h$ on the rest of
+$D_B$. For example, for $t<x$ write $x$ as a convex combination of
+$t,y$ and solve the concavity inequality for $b(t)$. Reflect for $t>y$.
+For a cut already present at a replacement, an endpoint may meet a vertical
+side below its top. The same fibre formula applies, with $J_h$ the closed
+interval given by the superlevel set of the concave function $b-h$.
+Where a cut strictly lowers $b$ in the common domain we have
+$b(t)>h(t)>a(t)$. Every point of $C_A$ in that fibre lies strictly below
+the new top. The horizontal domain and its vertical sides up to height
+$a(t)$ are preserved. Outside the common domain one of the fibres is
+empty before and after the cut.
+Taking the minimum over the family gives the same alternatives. A cut on
+$A$ can strictly lower $a(t)$ only where $a(t)>b(t)$ in the common domain,
+so simultaneous clipping preserves order and every boundary incidence,
+including incidences on the end rays. A named common endpoint retains its
+height. If $C_B$ shrinks, $D_{B'}\subseteq D_B$ and $b'\le b$ there,
+so $J'_h\subseteq J_h$. At an old exception still in $J'_h$,
+$h\le b'\le b=h$. If $C_A$ shrinks, its top can only decrease on its
+remaining domain. These two observations give the inheritance claim.
+\end{proof}
+
+\begin{lemma}[Paper Lemma 10, \texttt{topdown.tex} 2557]
+\label{lem:few-shortcuts}\lean{DCH.atMostThreeShortcuts}\uses{def:shortcut}\leanok
+At most three effective, pairwise non-overlapping shortcuts of a chain meet the
+union of two consecutive chain edges $xr,ry$.
+\end{lemma}
+\begin{proof}\leanok
+A cut with both endpoints in the same straight edge removes no vertex.
+At most one extent covers $r$. All other intersecting extents must reach
+the outside end $x$ or $y$, with at most one per end by disjointness.
+Use order along the chain for a terminal vertical edge.
+\end{proof}
+
+\begin{definition}[Rays and extents, \S4.4--4.5]\label{def:point-cert}\lean{DCH.VertexRays,DCH.PointExtent,DCH.Shadow,DCH.PointCertificate,DCH.PointCertificate.extent_eq,DCH.VertexRays.exits}\uses{def:hull,def:shortcut}\leanok
+At an original input vertex $p$ extend its right original incident edge leftwards to get its left ray and its
+left incident edge rightwards to get its right ray. A missing neighbor gives
+an upward vertical ray. For $p$ strictly inside the opposite clipped closure
+take the exit of each ray from that closure. The point certificate has those
+two exit records and its extent is their closed horizontal interval $I(p)$.
+A singleton inner chain has coincident upward rays and coincident exits.
+Use a zero-width witness storing strict interior membership at $p_x$.
+For a locally outer point use the singleton $\{p_x\}$ for extent comparisons.
+A right shadow consists of the strictly interior candidates $q$ to the right
+of $p$ with $I(q)\cap I(p)\ne\varnothing$ (left shadow symmetrically).
+In the strict development selected extents are disjoint. Section 10 modifies
+endpoint contacts in the degenerate case.
+\end{definition}
+
+\begin{lemma}[Paper Lemma 11, \texttt{topdown.tex} 2603]
+\label{lem:ray-above}\lean{DCH.lineMeetingRaysAvoidsInterior,DCH.lineMeetingRaysAvoidsClosure}\uses{def:point-cert}\leanok
+A line meeting both rays at positive parameters avoids the interior of the
+upper closure of the chain. Whenever the two exits from the opposite hull
+are distinct this applies to their chord.
+\end{lemma}
+\begin{proof}\leanok
+With finite slopes $s_L>s_R$ of the left and right incident edges,
+points on opposite rays at horizontal distances $a,b>0$ determine
+a chord of slope $(a s_R+b s_L)/(a+b)$. The parallel line through $p$
+supports the chain, and the chord lies above it. For a vertical ray the
+finite chord slope lies on the supporting side of the remaining incident
+slope, and its value at $p_x$ is above $p$. A singleton chain has empty
+planar interior. Positive parameters matter since a line through the
+common apex can enter the interior if both rays include their origin.
+\end{proof}
+
+\begin{lemma}[Shadows are intervals, \S4.5--4.6 and \S7.1]
+\label{lem:shadow-prefix}\lean{DCH.shadowIntervalTest,DCH.shadow_prefix_suffix,DCH.Merger.site_coloring}\uses{def:point-cert,lem:ray-above}\leanok
+On the list of interior vertices between successive selected vertices $p,q$
+in one streak, the right shadow of $p$ is a prefix and the left shadow of
+$q$ a suffix. For a candidate $c$ on this list the right-shadow test uses
+the line through $c$ and its right neighbor against the segment from $p$
+to its right ray intersection. The left-shadow test uses the reflected
+construction. In a splitter including $p,q$, assign the left endpoint red
+and the right endpoint blue.
+\end{lemma}
+\begin{proof}\leanok
+For two vertices in increasing order the left exit coordinates are
+nondecreasing, as are the right exit coordinates. For the left exits,
+the ray from the later vertex is above the other left ray on their common
+left domain by concavity. Its intersection with the convex outer region
+ends no farther left. Apply reflection for the right exits.
+Thus overlap for $p<c$ reduces to the left exit of $c$ occurring by the
+right exit of $p$. Intersect the two facing supporting rays to test this
+along the segment ending at that exit. Dispatch vertical sides separately
+by chain order when several events have the same abscissa.
+\end{proof}
+
+\begin{definition}[Tangent and boundary witnesses, \S4.6]
+\label{def:tangent-cert}\lean{DCH.GapWitness}\uses{def:point-cert,def:streak}
+Use a sum type for the gap between two recorded events.
+An ordinary witness stores consecutive inner vertices $c,d$ and the
+intersections of their supporting line with the right ray of the preceding
+selected vertex $p$ and the left ray of the next one $q$. Those intersections
+must lie in the outer closure. Require the supporting segment to span
+the uncovered gap, and its relative interior over the open gap to lie
+strictly below the outer boundary. The order/strictness conditions distinguish
+a genuine gap from a named equality at a shared endpoint. For the gap from $p$ to an equality $e$, store
+the intersection of the facing ray of $p$ with the line of the inner edge
+through $e$ on the correct half-line, inside the outer closure. The portion
+from this intersection to $e$ covers the gap and is in the outer interior
+there, apart from $e$.
+A trivial streak records one inner edge running from one equality to the next.
+Use special end constructors for a vertical outer side and for a final inner
+vertex reached by the last point certificate, with reflected left-hand cases.
+\end{definition}
+
+\begin{lemma}[Coverage between selected points, \S4.5--4.7]
+\label{lem:gap-coverage}\lean{DCH.maximalFamilyCoversGaps}\uses{def:tangent-cert,lem:shadow-prefix,lem:ray-above}
+A maximal disjoint family of point certificates in a streak admits a valid
+ordinary, boundary or trivial witness for every intervening gap. In each open
+gap the certified polarity holds.
+\end{lemma}
+\begin{proof}
+For a point certificate the chord of the exits stays in the convex outer
+closure and lies above the inner chain. Between neighbors $p,q$, maximality
+colors every candidate. There are adjacent $c,d$, allowing $c=p$ or $d=q$,
+where the right shadow of $p$ hands off to the left shadow of $q$.
+Their edge supports the inner chain. Its intersections with the two facing
+rays lie in the outer closure by the shadow test. Their connecting segment
+therefore separates the chains on the uncovered slab. At an equality,
+the last inner edge gives the same test against the remaining ray.
+For an inner edge spanning two equalities, convexity gives one interval
+of intersection with the outer region and strict separation in its interior.
+At an end, either a finite side equality bounds the slab or the last selected
+point already reaches the terminal inner vertex, since otherwise that vertex
+would be selectable. Treat a singleton as a vertical ray with an end record.
+\end{proof}
+
+\begin{definition}[Complete certificate, \S4.7]\label{def:cert}\lean{DCH.SeparationCertificate}\uses{def:streak,def:shortcut,def:point-cert,def:tangent-cert}
+Store candidate equality events $E$ in chain order, cut families $H_A,H_B$,
+and maximal disjoint selected families $Q_A,Q_B$ on the respective inner
+chains. A validity predicate checks the actual incident pieces and ray exits,
+local shortcut safety on both hulls, and coverage of the entire sweep.
+Augment the ordered event list by left and right end markers. Cover every intervening open slab by an ordered family of witnesses with
+checked shared boundaries, including both tails or the single slab when
+$E$ is empty. Use point, tangent, end or trivially empty-domain
+witnesses. Explicit side and gap tags handle disjoint domains and zero-width
+directed incidences. Verify every candidate polarity from these witnesses.
+For example, the chains $((0,0),(3,0))$ and $((1,1),(4,-1))$ meet at
+$(1,0),(5/2,0),(3,-1/3)$ with their vertical end rays. An empty candidate
+list would pass a check restricted to pairs of finite stored events.
+The aggressiveness invariant requires that
+in every four consecutive outer clipped edges within one streak, some edge
+contains an equality or a selected ray exit. This bounds the number of
+edges touched between two consecutive such events by five, including the
+partially covered edges at the ends.
+\end{definition}
+
+\begin{lemma}[Reading a certificate, \S4.7]\label{lem:cert-sound}\lean{DCH.certificateSound}\uses{def:cert}
+Projecting finite event occurrences of a valid covering certificate to
+coordinates gives exactly the finite upper-boundary intersections. Its polarity is correct in every open streak.
+\end{lemma}
+\begin{proof}\uses{lem:gap-coverage,lem:local-clipping}
+Each stored event has two checked incidences. Locate any other putative crossing
+by sweeping the covered slabs. Within a point or gap witness its two incident
+chains are strictly separated. At a sweep boundary check the shared geometric
+record and its incident sides. Local shortcut safety transfers the result
+to the original chains. A representation checker must verify the chain order
+and coverage even if its event list omits a true crossing.
+\end{proof}
+
+\begin{lemma}[Paper Lemma 12, \texttt{topdown.tex} 2955]
+\label{lem:shortcut-allowed}\lean{DCH.SlabWitness,DCH.chordInCertificateSlab,DCH.Shortcut.in_certified_slab}\uses{def:point-cert,def:shortcut}\leanok
+Suppose a slab witness is given with outer markers $u,v$, $u_x<v_x$.
+The witness specifies a point certificate, a supported tangent or boundary
+gap, a common inner edge, or a slab beyond an end column with its endpoint
+height bound. The chord $uv$ lies weakly above the inner closure on
+$[u_x,v_x]$. A shortcut through two strict upper vertices of the original
+outer chain with abscissas strictly between the markers is locally safe.
+\end{lemma}
+\begin{proof}\uses{lem:ray-above}\leanok
+For a point certificate use the two rays. For a supported gap the inner
+supporting line lies below or on the chord at both ends, hence throughout.
+The common edge gives equality and an exterior slab needs only the end
+column test. Both markers belong to the original outer closure. By
+convexity each intervening strict vertex lies above their chord, since
+equality would put it in an open segment of that closure. Interpolate
+these two strict inequalities over the shortcut. This argument assumes
+the local witness. Coverage by such witnesses is a separate question in
+Lemma~\ref{lem:gap-coverage}.
+\end{proof}
+Algorithm~5 illustrates the distinction between a shortcut and its
+supporting line. Take $A=((-6,-6),(0,0),(7,-7))$ and
+$B=((-4,-2),(-3,5),(-2,11),(-1,15),(6,-2))$ with empty cut families.
+The two rays of the point certificate at $(0,0)$ have equations
+$y=-t$ on the left and $y=t$ on the right. They exit $B$ at
+$t=-13/4$ and $t=11/3$ respectively. The first and last eligible input
+vertices between these exits are $(-3,5)$ and $(-1,15)$, with $(-2,11)$
+between them. Algorithm~5 can therefore create the cut $h(t)=5t+20$.
+Its middle vertex lies one unit above the chord. On $[-3,-1]$ the
+opposite height is $a(t)=t$ and $h(t)-a(t)\ge 8$. Yet $h(-6)=-10$
+lies below the original vertex $(-6,-6)$. The strict inequalities also
+hold under sufficiently small generic perturbations.
+
+\begin{lemma}[Selected ray exits under shortcut changes, \S8.3.2]
+\label{lem:retain-exits}\lean{DCH.retainedExitsPreserveColors,DCH.PointCertificate.withExits,DCH.VertexRays.retained_exits}\uses{def:point-cert,lem:local-clipping,lem:shadow-prefix}\leanok
+Fix both original chains. Suppose the old and new cut families are locally
+conservative and every old selected ray exit lies on the new opposite
+boundary. Then each selected ray keeps its exit and each interior
+candidate keeps its color relative to these selected points.
+\end{lemma}
+\begin{proof}\leanok
+Local clipping preserves the strict interior status of the ray origin.
+The intersection of its fixed ray with the new closed convex region is an
+interval starting at the origin. Every point strictly between the origin
+and any further point of this interval is interior, so the boundary point
+retained on the ray is its unique exit. For the color of an eligible
+candidate use Lemma~\ref{lem:shadow-prefix}. Its incident original edge
+and the selected point's finite ray segment give the same intersection
+test before and after the changes. This argument permits other,
+unselected ray exits to move.
+\end{proof}
+
+\begin{lemma}[Paper Lemma 13, \texttt{topdown.tex} 2962]
+\label{lem:limited-rays}\lean{DCH.atMostFourRayHits,DCH.verticalRayHits,DCH.Unified.Merger.DisjointCoreCreate.Capacity.on_support_disjoint}\uses{def:point-cert}\leanok
+One clipped outer edge contains at most four selected ray hits.
+\end{lemma}
+\begin{proof}\leanok
+Disjoint extents order their endpoint pairs. Five hits on one edge would
+include two entire pairs with selected vertices $p<q$. The outward rays
+(left at $p$, right at $q$) lie below the extension of the chord $pq$ on
+their respective sides by decreasing slopes. The outer edge line is above
+$p,q$. Its difference from the $pq$ line is affine, so it cannot cross the
+two outward rays on opposite sides. Vertical edges follow directly by
+disjointness of extents meeting one abscissa.
+\end{proof}
+
+\begin{lemma}[Paper Lemma 14, \texttt{topdown.tex} 2990]
+\label{lem:limited-impact}\lean{DCH.ClippedArc,DCH.atMostElevenAffectedSelected}\uses{def:point-cert,def:shortcut}\leanok
+Assume pairwise disjoint selected extents and pairwise disjoint shortcut
+extents. Represent the affected subchain by a clipped arc with two adjacent
+original pieces, their retained parts and the covering shortcut segments.
+Each crossed shortcut must meet one of the original incident pieces at $r$.
+At most eleven selected origins have an exit on this affected arc.
+\end{lemma}
+\begin{proof}\uses{lem:few-shortcuts,lem:limited-rays}\leanok
+The affected clipped subchain consists of up to three shortcut edges and
+the surviving portions of the two old edges. Hence it has at most twenty
+ray hits. Ordered, disjoint extents allow at most two unpaired hits, one at
+each end of the subchain. The number of distinct origins is at most
+$(20+2)/2$.
+\end{proof}
+
+\subsection{Changes during a replacement}
+
+\begin{lemma}[Paper Lemma 15, \texttt{topdown.tex} 3087]
+\label{lem:monotone-extent}\lean{DCH.extentAfterReplaceSubset,DCH.Merger.SpliceView.clearance_after}\uses{def:point-cert}\leanok
+Replace a union-hull vertex $r\in B$ by a sorted chain $L$ with $C_{B'}\subseteq
+C_B$. Keep the clipping lines fixed, allowing a redundant cut to be dropped.
+For each surviving old input vertex $p\ne r$ the new extent is a subset of
+its old extent.
+\end{lemma}
+\begin{proof}\leanok
+For $p\in A$ intersect the same two rays with nested clipped closures.
+The exit parameters decrease, or the point surfaces and its extent becomes
+a singleton. For $p\in B$, only removal of its left or right neighbor
+can rotate a ray. Replacing the left neighbor raises the right supporting
+slope, moving the exit towards $p$ in horizontal projection. Removing the
+right neighbor gives the reflected argument. The opposite closure is fixed.
+\end{proof}
+
+\begin{lemma}[Paper Lemma 16, \texttt{topdown.tex} 3107]
+\label{lem:monotone-shadow}\lean{DCH.shadowAfterReplaceSubset}\uses{def:point-cert}\leanok
+With the same fixed shortcuts, for a still-interior selected $p$ any old
+point in its new shadow was previously in its shadow. On the changed chain,
+the additional possible members are the newly supplied vertices of $L$.
+\end{lemma}
+\begin{proof}\uses{lem:monotone-extent}\leanok
+A witness in the intersection of the two new extents belongs to both old
+extents. Survivor order is preserved and interior eligibility implies old
+eligibility. The statement includes old points previously separated by a
+different streak. Changing shortcut lines in \S8.3.2 needs a separate
+argument for shadows of selected vertices.
+\end{proof}
+
+\begin{lemma}[Damage from one replacement, \S5.1]
+\label{lem:replacement-damage}\lean{DCH.replaceDamage}\uses{def:cert}
+Under the preceding replacement at most one formerly effective shortcut
+becomes redundant. All lost selected vertices of $A$ have an incident ray
+hit in the affected clipped subchain. Finite equality events outside the
+changed part persist, while arbitrarily many new events may occur inside.
+Surviving selections remain compatible under the fixed cuts.
+\end{lemma}
+\begin{proof}\uses{lem:limited-impact,lem:monotone-shadow,lem:monotone-extent}
+The only cut to lose its last strictly cut vertex must have cut $r$.
+Disjointness makes it unique. Any point with two unaffected exits retains
+a point certificate. Nested closures and shrinking extents preserve
+disjointness for surviving selections. For later cost arguments, record
+the stages of each point in order from pending interior through present interior, selected,
+surfaced under a bridge, union-hull vertex, removed. The order of the
+geometric stages follows from inclusion of closures. Persistence of an
+interior selection until surfacing is an invariant of the repair algorithm.
+\end{proof}
+
+\subsection{Temporary arrays and persistent splitters}
+
+\begin{definition}[Split-array interface, \S6.1]
+\label{def:split-array}\lean{DCH.SplitArraySpec,DCH.SplitArraySpec.slice,DCH.SplitArraySpec.split_prefix,DCH.SplitArraySpec.split_suffix,DCH.SplitArraySpec.split_sizes}\uses{def:model,def:cost}\leanok
+A live handle denotes an increasing sequence with a shared backing store.
+Build accepts a sorted sequence. Split consumes its handle and returns the
+prefix of keys at most $t$ and the complementary suffix, in order. Minimum,
+maximum and deletion at either end require a nonempty sequence.
+\end{definition}
+
+\begin{lemma}[Paper Lemma 17, \texttt{topdown.tex} 3215]
+\label{lem:split-array}\lean{DCH.splitArrayBound}\uses{def:split-array}
+Construction costs amortized $O(1+k)$ for $k$ keys. Split and the four
+endpoint operations cost amortized $O(1)$. Backing storage is linear in
+the initial length and live descriptors.
+\end{lemma}
+\begin{proof}\uses{thm:finger-tree}
+Keep index intervals into a shared array. Compare at its midpoint, then
+double from the nearer end and bisect the bracket. For output lengths
+$a,b$ this takes $O(1+\log(1+\min(a,b)))$. Use $\phi(0)=0$,
+$\phi(n)=n-\log_2 n$ for $n\ge1$, scaled by the search constant. With
+$1\le a\le b$, the release is $\log_2(ab/(a+b))\ge\log_2 a-1$.
+An empty output needs a constant-time endpoint test. Deleting an end
+changes potential by a bounded amount. In a pointer-only instance replace
+array indexing with the level-linked search of Theorem 20.
+\end{proof}
+
+\begin{definition}[Protected interval search, \S6.2.1]
+\label{def:colors}\lean{DCH.ProtectedColoring}\uses{def:cost}\leanok
+At a fixed size $n$, red indices form a prefix, blue indices form a suffix.
+In each color the new set is contained in its previous value. One inspection
+returns both bits in constant time. A query returns an uncolored pivot or
+certifies coverage at this time and suspends. A resumed search may use saved
+indices and directions.
+\end{definition}
+
+\begin{lemma}[Paper Lemma 18, \texttt{topdown.tex} 3311]
+\label{lem:splitter-move}\lean{DCH.protectedSearchDirection}\uses{def:colors}\leanok
+If index $i$ was red-only, and some index is now uncolored, one such index
+is at least $i$. A previously blue-only inspection gives the reversed bound.
+\end{lemma}
+\begin{proof}\leanok
+Blue cannot reappear at $i$. If red has disappeared as well, use $i$.
+Otherwise every index through $i$ is red. Reflect for blue.
+\end{proof}
+
+\begin{lemma}[Paper Lemma 19, \texttt{topdown.tex} 3345]
+\label{lem:protected-search}\lean{DCH.protectedSearchInspections}\uses{def:colors}\leanok
+If the strategy returns its first uncolored $e_i$ after $m$ suspensions,
+the total number of inspections is $O(1+m+\log\min(i,n-i+1))$.
+Each suspension produces a witness that every index is colored.
+\end{lemma}
+\begin{proof}\leanok\uses{lem:splitter-move}
+Maintain brackets $l,r$ last seen red-only and blue-only with virtual
+initial indices $0,n+1$. An uncolored pivot ends the search, a one-color
+inspection tightens a bracket and a two-color inspection certifies coverage
+and saves the cursor. With neighboring brackets recheck their real endpoints.
+Continued coverage certifies the whole list, and loss of the surviving color
+gives an uncolored pivot. Nested brackets keep a witness in the same search
+path even after colors change. Choose the first direction by probing the
+middle, then use doubling from that end followed by bisection. Each suspension
+adds at most two retests. Apart from retests, the path length to the
+returned index has the displayed distance bound.
+\end{proof}
+
+\begin{definition}[Splitter interface, \S6.2.2]
+\label{def:splitter}\lean{DCH.SplitterSpec,DCH.SplitterSpec.join_colors,DCH.SplitterSpec.query_semantics,DCH.SplitterSpec.parts_share_pivot}\uses{def:colors,def:cost}\leanok
+An open splitter supports extension at either end and endpoint deletion.
+Build creates an open splitter from ordered fresh keys. Min and max inspect
+nonempty ends. Close consumes a nonempty open state and starts a search
+with both colors initially everywhere. Split consumes a valid coloring of
+the closed state. On coverage return a suspended closed state. On success
+return an open left part, the pivot and an open right part. Join consumes
+two open splitters and $k$ sorted fresh intervening keys, producing one
+closed search. Its initial colors are red-only, both, blue-only on those
+three parts, respectively.
+\end{definition}
+The interface at line 3396 includes its pivot in both returned sequences.
+The implementation at lines 3471--3475 and 3512--3517 removes it from the
+two physical cores. Specify the observable sequences as closed intervals,
+with two occurrences of the same base-record pointer. One implementation
+of the inclusive interface is to split the cores strictly and extend each
+open core once at its appropriate end with the pivot pointer. This costs
+constant amortized time, supports min/max on either child and avoids
+duplicating point identity. A subsequent join requires ordered disjoint
+inputs, so a caller joining intervals must remove a shared endpoint or
+consume it once as a fresh middle record.
+
+\begin{theorem}[Paper Theorem 20, Hoffmann et al.,
+\texttt{topdown.tex} 3417]
+\label{thm:finger-tree}\lean{DCH.levelLinkedTreeBound}\uses{def:model,def:cost}
+A level-linked $(2,4)$-tree with a finger $x$ searches for $y$ in worst-case
+$O(1+\log(1+k))$, where $k$ is the minimum of the number of keys between
+$x,y$, below $y$, and above $y$. Insertion next to $x$ and deletion of $x$
+cost amortized $O(1)$. Join and split at a finger cost amortized
+$O(1+\log(1+s))$ for smaller resulting or input size $s$.
+\end{theorem}
+\begin{proof}
+This is the external finger-tree result cited in v1 as \texttt{hoffmann86}.
+Lemma~\ref{lem:physical-finger-tree} gives the operations used in the merger.
+Its search estimate uses the distance from the supplied finger. The
+minimum over all three distances in this statement remains separate.
+\end{proof}
+
+\begin{lemma}[Mutable tree used by the physical merger]
+\label{lem:physical-finger-tree}\lean{DCH.Unified.Merger.FingerTree24Mut.insertAfterRoutine_rep_runs,DCH.Unified.Merger.FingerTree24Mut.insertBeforeRoutine_rep_runs,DCH.Unified.Merger.FingerTree24Mut.deleteItemRoutine_rep_runs,DCH.Unified.Merger.FingerTree24Mut.fingerSearchRoutine_rep_runs,DCH.Unified.Merger.FingerTree24SplitJoin.joinRoutine_rep_runs,DCH.Unified.Merger.FingerTree24SplitJoin.splitAtRoutine_rep_runs}\uses{def:cost}\leanok
+The ten-field node-oriented tree supports adjacent insertion and deletion
+in constant amortized work, and ordered join and split in amortized
+$O(1+\log(1+s))$ for the smaller side $s$. A read-only predecessor
+search takes $O(1+\log(1+d))$, where $d$ is the distance between the
+finger index and the predecessor index. Split retains the pivot on the right.
+\end{lemma}
+\begin{proof}\leanok
+Degree credits pay for node splits and fusions. Follow level links to
+bracket the search key. Join traverses common levels. To split, isolate
+the extreme subtree containing the pivot and splice the subtrees along
+its pivot path at matching heights. The execution bounds include the
+caller frame and transient allocations.
+\end{proof}
+
+\begin{theorem}[Paper Theorem 21, \texttt{topdown.tex} 3437]
+\label{thm:splitter}\lean{DCH.splitterBound}\uses{def:splitter}
+With constant-time color tests, there is a splitter with amortized
+$O(1+k)$ build and join time for $k$ fresh keys. Split (including a
+suspension), close, endpoint extension and endpoint deletion cost amortized
+$O(1)$. Nonempty min and max take worst-case $O(1)$.
+\end{theorem}
+\begin{proof}\uses{lem:protected-search,thm:finger-tree,lem:split-array}
+Use a level-linked tree with extreme leaf handles and a cursor for a
+suspended search. Probe near the root then follow an extreme finger up
+and down, preserving the path across suspensions. A successful split costs
+$O(1+\log(1+s))$ for the smaller side of size $s$. The open-state credit
+$n-\log_2 n$ from Lemma 17 pays both the successful split and its path after
+scaling. For a proof for arbitrary trace prefixes, retain this credit on
+close and debit each permanently traversed search step as it occurs.
+The search path paid so far is a prefix of each possible final path.
+Choose the scale to leave enough credit for both output states, accounting
+for the two constant-cost endpoint insertions. A closed structure destroyed
+before success needs nonnegative remaining credit.
+For join, keep two open trees and a deque of fresh keys. Former red-only
+and blue-only regions cannot acquire the opposite color. Only their
+adjacent ends and the fresh keys need inspection. Transfer red-only fresh
+keys from the left to the left tree. If the frontier gives a red-to-blue
+adjacency or an overlapping color, suspend. Otherwise extract an uncolored
+boundary and attach the remaining fresh keys to the right tree in order.
+Each fresh key moves once, so $t$ queries cost $O(1+k+t)$ over their
+initial join. Handle an empty constituent with a virtual end record.
+\end{proof}
+
+\begin{lemma}[Physical protected splitter for Theorem~\ref{thm:splitter}]
+\label{lem:physical-splitter}\lean{DCH.Unified.Merger.SplitterFast.FastSplitterContract,DCH.Unified.Merger.SplitterFast.fastSplitter,DCH.Unified.Merger.SplitterFast.Reply}\uses{def:colors,lem:physical-finger-tree}\leanok
+With a bounded-cost color oracle and shrinking protected colors, the
+ten-field splitter has amortized $O(1+k)$ build and join for $k$ fresh
+items and constant amortized close, endpoint edits and query. A query
+returns two open sequences sharing an uncolored pivot or preserves a
+closed state when no such pivot exists. The open representation exposes
+endpoint pointers. This contract does not provide separate min and max
+routines for all states of Theorem~\ref{thm:splitter}.
+\end{lemma}
+\begin{proof}\leanok
+Use one potential scale for open mutations and tree splits. Closing
+transfers the reserve to the closed state. On resumption check the saved
+cursor guards. Joined states keep the two trees and the fresh packet
+separate until the boundary tests identify the cut. The query bound
+charges oracle work and the reserves of both returned trees.
+\end{proof}

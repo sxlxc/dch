@@ -1,0 +1,270 @@
+\section{Decision-tree lower bounds}
+Paper Section 11 is logically independent of the merger. Use base-two
+logarithms. The size for a batch of $n$ insertions is its insertion count.
+When the bound is stated in the current cardinality, appeal to monotonicity
+or ensure that every insertion is fresh. Charge at least one unit per
+operation and interpret the asymptotic insertion conclusion as a lower bound
+by a positive constant times $\max(1,\log(n/q(n)))$.
+
+\begin{definition}[Paper Definition 27, lines 4574--4580]
+\label{def:disjoint}\lean{DCH.Lower.DisjointInput}\uses{def:model}\leanok
+$W_{n,k}\subseteq\mathbb R^{n+k}$ consists of $(x,y)$ with
+$y_1<\cdots<y_k$ and $x_i\ne y_j$ for every $i,j$. The $x_i$ may repeat.
+\end{definition}
+
+\begin{lemma}[External theorem, Ben-Or 1983, Theorem 3]
+\label{lem:ben-or}\lean{DCH.AlgebraicTree.component_bound_of_quadrics}\uses{def:model}
+For the algebraic computation trees in the chosen instruction model, a
+tree of height $h$ deciding a set in $\mathbb R^d$ with $N$ connected
+components satisfies $N\le 2^h3^{d+h}$ (the form used at line 4600).
+\end{lemma}
+\begin{proof}
+The original proof cites this inequality externally. Lean checks the
+algebraic tree semantics and the path-to-quadrics reduction
+(\texttt{component\_bound\_of\_quadrics}). The explicit bound of
+Lemma~\ref{lem:disjoint-lb} follows independently from the checked
+gap-box argument below. The real-RAM simulation uses binary real tests
+and discrete control of addresses. A primitive arbitrary real-to-integer
+conversion would require a different lower-bound model.
+\end{proof}
+
+\begin{lemma}[Paper Lemma 28, lines 4582--4619]
+\label{lem:disjoint-lb}\lean{DCH.Lower.disjoint_height}\uses{def:disjoint,def:model}\leanok
+For $10\le k\le n$, every algebraic computation tree deciding $W_{n,k}$
+has height at least $(n\log_2 k)/57$.
+\end{lemma}
+\begin{proof}\leanok
+The paper fixes $y_j=j$ and places each $x_i$ independently in one of the $k+1$ gaps.
+Its gap index is locally constant on all of $W_{n,k}$ by the signs of
+$x_i-y_j$. Hence the $(k+1)^n$ witnesses lie in distinct connected
+components even when $y$ varies. Taking logarithms of Ben-Or's inequality
+gives $(1+\log_2 3)h\ge n\log_2(k+1)-(n+k)\log_2 3$.
+Use $n+k\le2n$, $k\ge10$, and
+$(1-\log_{10}9)/(1+\log_2 3)>1/57$ (certify the last constant by
+rational interval bounds). The argument uses connected components, so
+no path-connectedness conversion is required.
+
+The Lean proof uses a separate counting argument and proves the same
+constant. Fix the $k$ separator coordinates at widely spaced constants. On
+an accepting path of height $h$, encode the run by simultaneous quadratic
+equations in $n+2h$ variables. Each open gap box containing a witness has
+no path solution on its walls. A small coercive degree-six perturbation
+of the sum of squared equations attains a minimum in the interior of
+each such box. The resulting gradient equations have leading terms
+$x_i^5$ and remainders of degree at most three. Reducing monomials
+modulo these equations and interpolating on any finite family of
+solutions bounds their number by $5^{n+2h}$. There are at most $2^h$
+paths. Taking logarithms of $(k+1)^n\le 2^h5^{n+2h}$ gives the stated
+$1/57$ bound for every $k\ge10$.
+\end{proof}
+
+\begin{definition}[Paper Definition 29, lines 4622--4629]
+\label{def:membership}\lean{DCH.Lower.MembershipSpec,DCH.Lower.MembershipBatchBudget}\uses{def:model,def:cost}\leanok
+Maintain a finite set of reals under insertion, with membership returning
+a Boolean. A kinetic trace has nondecreasing query keys, with unrestricted
+insertions. For this reduction insertion of an existing key is idempotent.
+After $n$ insertions, a batch of $k$ queries with previously deposited
+credit is governed by the joint bound $nI(n)+kq(n)$; analogous bounds
+use a uniform insertion budget when insertions have arbitrary finite cost.
+\end{definition}
+
+\begin{theorem}[Paper Theorem 30, lines 4631--4684]
+\label{thm:kin-memb-lb}\lean{DCH.Lower.kinetic_membership_insert}
+\uses{def:membership}\leanok
+On the algebraic real-RAM, if the insertion and kinetic membership
+budgets are $I(n),q(n)$, respectively, then $I(n)=\Omega(\log(n/q(n)))$.
+Here the manuscript's operation name kinetic-find-min denotes a membership
+test in this reduction.
+\end{theorem}
+\begin{proof}\uses{lem:disjoint-lb}\leanok
+Fix $n$. Choose $k=\lfloor n/q(n)\rfloor$ with $q(n)\ge1$.
+For $k<10$ the constant operation charge suffices. Otherwise test the
+order of $y$ in $O(k)$ time, insert all $x_i$, and reject on a successful
+membership query in the sorted sequence $y$. This decides $W_{n,k}$.
+From $nI(n)+O(k)+kq(n)\ge(n/57)\log k$ (up to simulation constants),
+$kq(n)\le n$ and $k\le n$, obtain the result, absorbing the floor
+and additive constant when the logarithm is large. An upper cost stated
+in distinct current size needs a nondecreasing envelope if $x_i$ repeat.
+\end{proof}
+
+\begin{theorem}[Paper Theorem 31, lines 4687--4726]
+\label{thm:memb-lb}\lean{DCH.Lower.membership_query}\uses{def:membership}\leanok
+Unrestricted semidynamic membership needs $q(k)=\Omega(\log k)$ amortized
+time per query, for any finite uniform worst-case preprocessing budget on
+$k$ insertions.
+\end{theorem}
+\begin{proof}\uses{lem:disjoint-lb}\leanok
+Let $I_k$ bound the initialization charge for $k$ insertions, including
+any credit usable by later queries. Choose integer $n\ge I_k+k$ of that
+order. Sort-check and insert the $k$ ordered $y_j$, then ask the $n$
+unrestricted queries $x_i$. This reverses the roles of the two lists.
+The depth bound gives $O(k+I_k)+nq(k)\ge(n/57)\log k$ up to constant
+simulation factors. Divide by $n$. Under trace amortization use an
+insertion budget for the entire mixed trace, not just actual build time
+if preprocessing can end with uncharged potential.
+\end{proof}
+
+\begin{corollary}[Paper Corollary 32, lines 4728--4745]
+\label{cor:pred-lb}\lean{DCH.Lower.predecessor_bounds}\uses{def:membership}\leanok
+Semidynamic predecessor with a missing-answer option satisfies
+$q(n)=\Omega(\log n)$ and $I(n)=\Omega(\log(n/q(n)))$ with the preceding
+size convention.
+\end{corollary}
+\begin{proof}\uses{thm:kin-memb-lb,thm:memb-lb}\leanok
+Membership is equivalent to equality between the query and the returned
+predecessor. The same implementation accepts a monotone sequence of keys.
+\end{proof}
+
+\begin{theorem}[Paper Theorem 33, lines 4747--4769]
+\label{thm:kin-heap-lb}\lean{DCH.Lower.kinetic_heap_insert}\uses{def:activity,def:cost}\leanok
+A kinetic heap with these insertion and find-min budgets
+satisfies $I(n)=\Omega(\log(n/q(n)))$.
+\end{theorem}
+\begin{proof}\uses{lem:disjoint-lb,lem:fresh-lb}\leanok
+Insert $\ell_a(t)=a^2-2at$, the tangent to $-t^2$ at $a$.
+Since $\ell_a(b)+b^2=(a-b)^2$, testing the attained minimum at $b$
+decides membership. Use insertion handles for repeated lines, or the
+idempotent-key interface above. For a fresh-lines-only interface the
+thickened decision sets in Lemma~\ref{lem:fresh-lb} give the same result.
+\end{proof}
+
+\begin{lemma}[Fresh-insertion variant for the public hull interface, supporting]
+\label{lem:fresh-lb}\lean{DCH.Lower.fresh_extreme_reduction}
+\uses{def:queries,def:cost}\leanok
+Even when every inserted point must be new, an extreme-query structure
+with nondecreasing budgets $I,q$ satisfies the insertion lower bound.
+\end{lemma}
+\begin{proof}\uses{lem:disjoint-lb}\leanok
+This alternative reduction closes a precondition mismatch between
+Sections 2.1 and 11. For fixed $n,k$ insert the distinct points
+$p_i=(x_i,-x_i^2-i)$ for $1\le i\le n$. Reject unless $y_1<\cdots<y_k$. For each sorted $y_j=b$ query
+direction $(2b,1)$. Accept exactly when all tests give
+$b^2-\max_i(2b,1)\cdot p_i>n+1$. The quantity tested is
+$\min_i((x_i-b)^2+i)$. Thus acceptance excludes every equality $x_i=y_j$.
+For $y_j=4(n+1)j$ each of the $k+1$ gaps has a representative more than
+$\sqrt{n+1}$ from every $y_j$. All $(k+1)^n$ independent choices are
+accepted and lie in different components by the gap-index argument.
+The checked fixed-separator box count in Lemma~\ref{lem:disjoint-lb}
+applies to the thickened decision set with the same numerical constant. The time analysis of Theorem 30 now uses only fresh
+inserts. For the kinetic variant insert the distinct lines
+$\ell_i(t)=x_i^2+i-2x_it$ and query them at the increasing times $t=b$.
+Adding $b^2$ to their minimum gives the same squared-distance test. Use this variant for the
+insertion clause only.
+\end{proof}
+
+\begin{theorem}[Paper Theorem 2, lines 308--315 and 4783--4794]
+\label{thm:lower}\lean{DCH.semidynamicLowerBound}\uses{def:queries,def:cost,def:model}\leanok
+Any insertion-only planar convex hull structure on the algebraic real-RAM
+answering extreme queries with nondecreasing amortized budgets $I(n)\ge 1$
+for insertion and $q(n)\ge 1$ for querying satisfies
+$q(n)=\Omega(\log n)$ and $I(n)=\Omega(\log(n/q(n)))$.
+\end{theorem}
+\begin{proof}\uses{lem:disjoint-lb,lem:fresh-lb}\leanok
+Use the parabola reduction through duality for the kinetic insertion
+bound and unrestricted membership for the query bound. The query-bound
+reduction inserts only the strictly ordered keys $y_j$ and therefore
+respects fresh insertion. For the fresh-only insertion bound use the
+distinct tagged points above. If $q(n)=O(n^{1-\varepsilon})$ for fixed
+$\varepsilon>0$, the insertion bound is $\Omega(\log n)$.
+\end{proof}
+
+\begin{corollary}[A physical witness for the extreme-query model]
+\label{cor:extreme-witness}\lean{DCH.Lower.Pointer.program,DCH.Lower.Pointer.advance,DCH.Lower.Pointer.simulation,DCH.Lower.Simulation.transfer,DCH.Lower.extremeProgram_exists}\uses{thm:dynamic,def:model,def:cost}\leanok
+The insertion and extreme-query operations of a physical hull program
+satisfying Theorem~\ref{thm:dynamic} can be simulated on the algebraic
+real-RAM. In particular there exists a program satisfying the extreme-query
+specification with both trace budgets equal to $L(n)$ up to uniform
+factors. This is the interface used in Theorem~\ref{thm:lower}.
+\end{corollary}
+\begin{proof}\leanok
+Discrete control stores the program counter, pointer addresses, record
+layout and indices of real registers. Each new scalar occupies a fresh
+register. Copying a scalar copies its index. The only real-dependent
+control changes use sign tests. Each pointer instruction costs at most
+two RAM steps, including the subtraction used to compare scalars. The
+simulation relates the two heaps field by field and preserves the
+allocator's choice of address. Argument and result handling adds at
+most ten steps per call. Determinism gives a matching pointer trace for
+each legal RAM trace starting empty. Since $L(n)\ge 1$, the additive
+cost per call fits in the trace budget. The simulation may retain old
+real registers and asserts no space bound.
+\end{proof}
+
+\subsection{Unnumbered consequences and the predecessor trade-off}
+\begin{theorem}[Tangent-only lower bound, paper lines 4805--4815]
+\label{thm:tangent-only-lb}\lean{DCH.Lower.semidynamic_tangent_lower_bound}
+\uses{lem:disjoint-lb,def:queries,def:cost}\leanok
+An insertion-only algebraic real-RAM returning the two hull tangents
+satisfies both trade-offs in Theorem~\ref{thm:lower}. It suffices to
+return one point on the counterclockwise contact ray for queries
+strictly below the entire hull. Insertions may require fresh points.
+\end{theorem}
+\begin{proof}\leanok
+In the paper's construction a query with $b=0$ may land on an input
+vertex, and repeated source keys give repeated hull insertions. Lean
+proves the stated bounds directly for the fresh interface. Write
+$u(a)=1+a^2$. For a batch of $m$ insertions, insert
+$(-u(a_i)^2-i,u(a_i))$ with one-based tags. These points are distinct.
+At key $b$ ask for the counterclockwise tangent from
+$Q=(u(b)^2-(m+1),0)$. Every input lies above the query axis, so $Q$ is
+exterior even for a singleton. Write $p$ for the returned contact. Its
+ray maximizes $(p_x-Q_x)/p_y$. Thus $p_x+2u(b)p_y<Q_x$ holds exactly
+when $(u(a_i)-u(b))^2+i>m+1$ for every $i$. This assertion excludes
+$a_i=b$. All fixed-gap witnesses have positive coordinates separated by
+at least $2(n+1)$ across the two input lists, so the test succeeds when
+either list supplies the inserted points. Points of opposite sign away
+from the witnesses may map to the same $u$; the resulting accepted set
+still lies in $W_{n,k}$ and contains every required witness. Apply
+Lemma~\ref{lem:disjoint-lb}'s counting argument in each batch order.
+Lean compiles the arithmetic tests and charges their RAM simulation.
+The public-face projection is
+\texttt{DCH.Lower.validAnswer\_tangentOracle}.
+\end{proof}
+
+\begin{corollary}[Paper lines 4796--4802]
+\label{cor:log-tradeoffs}\lean{DCH.Lower.logarithmic_insert_of_sublinear_queries,DCH.Lower.query_of_loglog_insert}
+\uses{thm:lower}\leanok
+If $q(n)=O(n^{1-\varepsilon})$ with $\varepsilon>0$, then $I(n)=\Omega(\log n)$.
+If $I(n)=O(\log\log n)$, then $q(n)=\Omega(n/(\log n)^d)$ for some constant $d>0$.
+\end{corollary}
+\begin{proof}\leanok
+Take logarithms of the first query bound and substitute in the insertion
+inequality. The unit cost absorbs the constant term. For the second
+assertion exponentiate the insertion inequality in base two.
+\end{proof}
+
+\begin{lemma}[Section 11.1, fixed tree capacity]
+\label{lem:fixed-tradeoff}\lean{DCH.Lower.Tradeoff.insert_correct,DCH.Lower.Tradeoff.predecessor_correct}\leanok
+For fixed positive capacity $s$, predecessor insertion takes
+$O(\log(2+s))$ record visits and query takes
+$O((1+n/s)\log(2+s))$ visits after $n$ insertions.
+\end{lemma}
+\begin{proof}\leanok
+Maintain one active red-black tree, its insertion count, and a list
+of completed trees. Count stored keys idempotently, closing the active
+tree after $s$ insertion calls. There are exactly $\lfloor n/s\rfloor$
+completed trees. Query each tree and take the maximum of its optional
+predecessors. The proof counts the recursion in Batteries red-black
+insertion and predecessor search and the list traversal. For fresh
+insertions $n$ equals the current set cardinality.
+\end{proof}
+
+\begin{lemma}[Counterexample to changing capacity, lines 4873--4894]
+\label{lem:jump-tradeoff}\lean{DCH.Lower.Tradeoff.changing_capacity_counterexample,DCH.Lower.Tradeoff.capacityHistory_exists}\leanok
+There is a single nondecreasing positive capacity function $s$ for which
+the paper's two-list strategy requires more than
+$C(n/s(n))\lfloor\log_2 s(n)\rfloor$ per-tree queries at arbitrarily
+large $n$, for every $C$.
+\end{lemma}
+\begin{proof}\leanok
+Let $m_j=2^{2^j}$ and set $s$ to the last milestone crossed, with
+$s(1)=1$. At $n=m_{j+1}=m_j^2$, all $n-1$ preceding insertions used
+capacity at most $m_j$ and no operation combines two occupied trees.
+Thus at least $m_j$ trees survive the jump. The printed envelope at the
+jump is $\log_2 n=2^{j+1}$. Their ratio grows without bound. Arbitrarily
+many queries can follow the jump at fixed size, defeating even an
+amortized estimate with finite preprocessing credit. Lean's occupancy
+transition permits any nonfull tree to receive the insertion.
+\end{proof}
+Section 12 lists worst-case updates and reporting $k$ adjacent vertices in
+$O(k+\log n)$ among open questions of this version.

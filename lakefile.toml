@@ -1,0 +1,14 @@
+name = "dynamicHull"
+version = "0.1.0"
+defaultTargets = ["DCH"]
+
+[leanOptions]
+warningAsError = true
+
+[[require]]
+name = "cslib"
+git = "https://github.com/leanprover/cslib"
+rev = "5b56df99362532c46e1175381fbbdd755bd56030"
+
+[[lean_lib]]
+name = "DCH"

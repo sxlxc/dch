@@ -1,0 +1,145 @@
+module
+
+public import DCH.Hull.ChartSlotPeelAnswerPublish
+import Mathlib.Tactic
+
+/-! Combine the physical return and residual extraction with both charged manager births on the returned heap. -/
+@[expose] public section
+noncomputable section
+namespace DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Peeling
+open PointerMachine HeapFrame Parametric Kinetic
+open Outer (Block)
+open JoinDelete.Physical
+open Merger.Physical (Cell head Extends Base)
+open Merger.Physical.SourceSplice (Thread Extends.read Chain.hasPayload)
+open Merger.Physical.SharedHandle.Retained (read_live)
+open Merger.Physical.BridgeCode (Script Atom ops assign)
+open Descent (Machine Fragment Program)
+open Lift (Kept)
+open Upward (roundPacket Shipment prepaid)
+open Cleanup (Bill Issued History)
+open scoped Classical
+
+variable {σ : Type} {op : Merger.Operations σ}
+  {rep : σ → Merger.Inputs → Merger.LocatorTable → Prop} {φ : σ → ℕ} {C : ℕ}
+  {hs : Merger.Spec op rep φ C} {H J K : Rows 9} {i j node n : ℕ}
+  {d : JoinDelete.Physical.Directory} {v : Fin 9 → Word} {w : Word}
+  {l r out : Block rep} {ranks : Finset ℕ}
+  {A B X Y P Q R : List Cell} {S T L : Finset Point} {p : Point} {x y z : Cell}
+  {s t u : Machine} {m k frame : Rows 6} {mate next : ℕ → ℕ}
+
+variable {xs : List (Finset Point)} {work : ℕ}
+
+open Prepare Prepare.Operand.Index
+open JoinDelete.Physical.JoinFork (extends_mem)
+open Merger.Physical.SharedHandle.Creation (lookup_of_fields)
+variable {G : Rows 9} {pool : Finset ℕ} {child leaf root : ℕ}
+  {q : Wire.Mounted H J d S T A B i j child leaf root}
+
+open JoinDelete.Physical.ExtractorGate.Paper.Refresh
+open Merger.Physical.SourceSplice (Links nextAt build_chain chain_fields)
+open PointerMachine.RecordFields
+variable {a b c : ExtractorMove.Mem} {owner : ℕ}
+open JoinDelete.Physical.ExtractorGate.Routed (Site)
+
+open JoinLevel (allocated alloc alloc_runs)
+
+open LocatorStack (Stack)
+variable {bs : List Bill} {slots : Point → List ℕ}
+
+open Merger.Physical.PaperReplace.Direct.Junction.Gaps
+open JoinDelete.Physical.ExtractorGate.Routed.Site (leafPoints added)
+variable {prior : Point → List ℕ}
+
+open Lift (moved renamed_read)
+variable {g : Names}
+open SingletonEdit (small)
+
+open LocatorStack (BatchFrame region)
+open JoinDelete.Physical.ExtractorGate.Routed (Site)
+variable {first second : Site} {U : Finset Point}
+
+open JoinDelete.Physical.ExtractorGate.Routed
+variable {area : Rows 6} {last : ℕ → ℕ} {new_ : ExtractorMove.Mem}
+
+namespace Answer
+open Upward (reports)
+open JoinDelete.ReplyPath (remaining)
+variable {ps : List Point}
+
+def fee (S : Finset Point) (p : Point) (work : ℕ) (A : List Cell) (bs : List Bill) :=
+  work+126*(packet S p).length+time A bs+228
+
+def openSpace (s : Machine) (S : Finset Point) (p : Point) (xs : List (Finset Point)) :=
+  s.size+14*reports p xs+2*(packet S p).length
+
+def space (s : Machine) (S : Finset Point) (p : Point) (xs : List (Finset Point))
+    (A : List Cell) (bs : List Bill) (lower third : ℕ) :=
+  openSpace s S p xs+peak A bs+(Site.startCap Books.rate+4)*(1+(A.length+lower)+third)
+theorem full_runs (tree : Mint.Tree hs ranks d H l node X)
+    (third : Mint.Tree hs ranks d H r i B) (sep : Disjoint r.lines l.lines)
+    (joined : 1<l.weight) (ok : Descent.Ready s H mate m frame)
+    (closed : Lift.Closed H)
+
+    (hx : x∈X) (pt : x.point=p)
+    (arg : s.reg 0=.ptr (d.base p)) (slot_ : s.reg 2=.ptr x.addr)
+    (live : (l.lines.erase p).Nonempty) (w : Word) :
+    let z := ((BlockState.primary hs).erase l p).ret
+    ∃t J n xs work A v F k next u K area last Y owner bs,
+      roundPacket.Runs s t work (s.size+14*reports p xs+2*(packet l.lines p).length) ∧
+      Shipment hs ranks d p H node x l.lines n s t J xs work ∧
+
+      report.Runs s v (work+126*(packet l.lines p).length+203)
+        (s.size+14*reports p xs+2*(packet l.lines p).length) ∧
+      2^xs.length=l.weight ∧ z.lines=l.lines.erase p ∧ z.weight=l.weight ∧
+      (∀y∈X,y.point≠p → y∈A) ∧
+      Mint.Tree hs ranks d F z node A ∧ Mint.Tree hs ranks d F r i B ∧
+      Check.Completed hs ranks d node i frame z r A B v F k next u K area last Y owner bs ∧
+      Kept H m mate K area last ∧
+      erase.Runs (retain s w) (retain u (t.reg 2))
+        (fee l.lines p work A bs)
+        (openSpace s l.lines p xs+peak A bs) ∧
+      Held d K (packet l.lines p) ((retain u (t.reg 2)).reg 37) ∧
+      leafPoints Y=vertexFinset z.lines ∧ Y.map Cell.point=UpperChain z.lines ∧
+        ∃Z,∃hidden : Block rep,
+          hidden.lines=left z.lines ∧ hidden.weight=z.weight ∧
+          Family hs ranks ∅ d K hidden node Z ∧ Family hs ranks ∅ d K r i B ∧
+          ∃n n' k x y ans out,
+            Site.Wired d (Bind.window u K) owner node i (leafPoints Y) (left z.lines) r.lines
+              (Y.length+Z.length) B.length (fun _ => []) n n' k x y ans out ∧
+            ∃l' r' P Q,
+              Site.Attached d K (x.movedTo n'.heap) y n' l' r' z.lines r.lines P Q (fun _ => []) k ∧
+              Site.Active d K (x.movedTo k.heap) (y.movedTo k.heap) (z.lines∪r.lines)
+                (slotsOf P Q) l' r' owner Y (left z.lines) r.lines false false ∧
+              Family hs ranks ∅ d k.heap hidden node Z ∧ Family hs ranks ∅ d k.heap r i B ∧
+              Held d k.heap (packet l.lines p) ((retain u (t.reg 2)).reg 37) ∧
+              fee l.lines p work A bs+Site.setupTime ans out P Q+(bs.map Bill.reserve).sum+
+                Site.equity (x.movedTo k.heap) (y.movedTo k.heap)+7000*remaining p xs+
+                  13818*(packet l.lines p).length ≤
+                prepaid l.lines xs+budget A bs Z.length B.length+524 ∧
+              max (openSpace s l.lines p xs+peak A bs)
+                (Site.footprint (Bind.window u K) n k x y ans out)≤
+                  space s l.lines p xs A bs Z.length B.length := by
+  obtain ⟨t,J,n,xs,work,A,v,F,k,next,u,K,area,last,Y,owner,bs,
+    run,delivery,first,depth,ids,weight,remains,post,untouched,done_,kept,all_,reply⟩ :=
+      erase_runs tree third sep joined ok closed hx pt arg slot_ live w
+  refine ⟨t,J,n,xs,work,A,v,F,k,next,u,K,area,last,Y,owner,bs,
+    run,delivery,first,depth,ids,weight,remains,post,untouched,done_,kept,all_,reply,?_⟩
+  obtain ⟨st,_,eq,_,pre,_,_,ready⟩ := done_
+  obtain ⟨pts,order,Z,hidden,lines,mass,rest,other,
+    n₁,n₂,k',lo,hi,ans,out,joined,l',r',P,Q,attach,active,
+    fresh,third_,hold,invoice,size⟩ := publish pre ready reply
+  refine ⟨pts,order,Z,hidden,lines,mass,rest,other,
+    n₁,n₂,k',lo,hi,ans,out,joined,l',r',P,Q,attach,active,
+    fresh,third_,hold,?_,?_⟩
+  · have bill := delivery.bound.2.2
+    unfold fee
+    omega
+  have maxSize : st.size≤openSpace s l.lines p xs := by
+    exact le_trans (le_of_eq eq) first.output_size
+  unfold space
+  unfold capacity at size
+  omega
+end Answer
+
+end DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Peeling

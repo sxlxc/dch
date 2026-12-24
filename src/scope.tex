@@ -1,0 +1,426 @@
+\section{Scope of the formalization}
+\label{sec:scope}
+\subsection{Formal results and assumptions}
+\label{sec:results}
+Theorems~\ref{thm:dynamic} and~\ref{thm:lower} are proved. Lemma~\ref{lem:costed-merger}
+gives the output-sensitive amortized bound for either side of the symbolic
+merger. This includes the search queue, retained certificate data and
+stable surviving locators. The functional reductions give the kinetic
+heap and both arbitrary-time rounds, including logarithmic amortized
+deletion. Lemma~\ref{lem:linear-two-source} gives a separate finite
+merger program with a linear scan bound. The physical route to Theorem~\ref{thm:dynamic}
+uses the local repair and dispatch in
+Lemmas~\ref{lem:spine-passes}--\ref{lem:spine-rounds}.
+Lemma~\ref{lem:spine-global} uses the physical secondary heap to rebuild
+the chart, and Lemma~\ref{lem:hull-program-assembly} gives public dispatch.
+Lemmas~\ref{lem:physical-index-edits}, \ref{lem:physical-global},
+\ref{lem:physical-registry} and~\ref{lem:physical-controller} describe
+a separate reduction through a supplied editor and journal commands.
+Lemma~\ref{lem:spine-open} verifies the physical edit through the
+initialization of the repair cursors. Lemma~\ref{lem:spine-classify}
+adds the inversion flags for both ends of every stationary site.
+The singleton deletion in Lemma~\ref{lem:spine-single} requires a
+new boundary even with these cursors in place. Lemma~\ref{lem:spine-guard}
+explains why retaining a shortcut can require moving a guard even when
+the line stays effective. The two sweeps compute a common physical
+result across sufficiently small perturbations. The program tests
+both faces, expands the repair window when necessary and restores
+the stored representation for the next edit. At a deep pivot a
+local edit under the covering shortcut suffices. Both paths pay
+for the work and leave credit for later operations.
+\begin{itemize}
+\item \textbf{Model and public interface.} The finite pointer program in
+\texttt{DCH/Machine.lean} addresses a fixed field through a pointer held
+in a register. A finite cslib execution counts primitive instructions and
+retains the intermediate heaps for a peak-space bound. The amortization
+lemma telescopes the potential over a trace. \texttt{DCH/Hull.lean}
+formulates Theorem~1 with fixed input and output registers, terminating
+calls from every represented state, exact maximal contact faces, and a
+separate time bound on each query. Lemma~\ref{lem:bounded-heap-frame}
+embeds native calls above arbitrary caller-owned records. It preserves
+the instruction sequence, protects the caller's registers and records,
+and adds exactly their record count to the callee's peak heap size.
+The same lemma gives an initially interleaved placement when all
+pointer words visible at allocation refer to live records. This extra
+condition permits the simulator to change names at reallocation
+without changing the result of pointer equality. Direction queries cover every vector in the dot-product formula of Section~2, including zero. Neighboring-point queries take a strict hull vertex on a nonempty set. The theorem quantifies over one fixed
+program and one representation valid throughout a legal trace.
+\item \textbf{Public queries and a concrete upper hull.}
+The insertion-only red-black tree updates its actual upper-vertex records
+and their two neighbors. It supports directed arbitrary-line queries and
+right-active vertical queries in worst-case logarithmic work. The public
+classifier returns the maximal contact faces and incident vertices required
+by \texttt{ValidAnswer} on all legal inputs, including a point or segment
+hull, a vertical support, and multiple collinear inputs.
+Lemma~\ref{lem:native-public-queries} gives one public query program for
+all finite sets $S$, with logarithmic query time and at most $48(1+|S|)$
+records of peak space. The unconditional
+eight-copy rebuilding structure in Lemma~\ref{lem:primal-queries} has
+linear retained space, logarithmic amortized insertion, worst-case
+logarithmic queries, and linear-logarithmic amortized deletion. Instantiating the same public code
+with the costed merger and the two bootstrap rounds gives logarithmic
+amortized deletion in the functional model. The physical bootstrap in Lemma~\ref{lem:spine-rounds}
+gives the bound in Theorem~\ref{thm:dynamic} for the actual
+instruction counts and the maximum live storage during each call.
+\item \textbf{Paper Lemmas 3 and 9.} The geometry library proves the
+finite-set upper-vertex/envelope equivalence, reversed order, strict
+support intervals, and the two-crossing and outside-span tangent cases.
+Closure is the downward extension of the Mathlib convex hull. Strict
+vertices are its extreme points. Contact along a whole face and several
+points in a vertical column are permitted. The slab theorem proves the
+corrected closed-interval assertion of Lemma~9 using just agreement at the
+left separator for a right contact. Its reflection uses the right separator.
+\item \textbf{Join--Delete, rebuilding and bootstrapping.}
+Lean proves the geometric effect of deleting hidden inputs, termination
+and hull correctness of purging visible tombstones, and a linear bound
+on cached hull lists over the extractor tree. A logical extractor repair
+preserves unique ownership. Visible deletion returns the exact ordered
+list of newly exposed live vertices. The recursive deletion traversal calls
+the appropriate side of the parent merger and checks its returned locators.
+It flushes newly exposed tombstones before forwarding each report. A
+per-node potential pays for the resulting merger input/output budgets, for
+arbitrary tree height, using the merger contract. Marking a point and creating
+the two join mergers have bounds in the live sizes, including when
+children hold tombstones. Extraction removes its list
+of propagated vertices by this traversal and recreates the merger at one
+node. The proof preserves the live union even when relocation purges
+additional tombstones in the child. A second internal-node potential
+pays for the new leaf and list work in the single-node repair.
+The proof bounds the actual merger creation including its potential.
+The functional kinetic construction purges dormant records before joining and permits reinsertion at a deleted coordinate. The physical reduction uses a common merger across both
+bootstrap rounds. Its Join--Delete bounds track historical weights
+through deletions. The base-$g$ carry
+schedule bounds the number of ranks and blocks. A potential pays for
+global rebuilding in terms of the pre-operation live size. The numerical
+barrier choice and both substitutions in the deletion recurrence are
+checked. The kinetic bootstrap has now been applied twice to the concrete
+base. Lemma~\ref{lem:physical-index-edits} instantiates the resulting
+Theorem~6 bounds with the costed merger. The physical construction specializes the two rounds to
+the hull application. The more general interface of Theorem~8
+is discussed separately. The $k$-level sweep of Section~2.3
+has a checked enumeration and cost proof conditional on the dynamic
+right-contact heap. The kinetic event proof accounts for the actual
+base-$g$ carries, the volume of block lifetimes, and expired queue
+records. Within a fixed epoch, insertion, deletion by an external handle,
+and a forward query preserve the kinetic-layer representation and share
+a potential, conditional on the primary and inner data structures.
+Promotion updates the owner field associated with the existing external
+handle. A local secondary rebuilding potential pays for
+historical insertions, forced removals and reactivations.
+\item \textbf{Interval-tree queries and updates.}
+A canonical-node search descends with both extended-real endpoints
+and returns a node whose span contains the entire chunk. Its comparison
+cost is at most twice the routing depth plus one. The block coverage invariant implies that the search path attains the
+global vertical minimum. At a separator an ancestor bucket attains it.
+For a feasible query, the running minimum of the returned slope bounds
+leads to the correct finite right contact or to an unbounded side.
+Lean checks the handle of the attaining line and charges the individual
+secondary queries. Two directed descents followed by a vertical verification
+compute the entire feasible interval of an arbitrary line, including empty,
+singleton and unbounded intervals. Placement proofs cover shrinkage on joining, repair
+of an inadequate physical span, and the half-density bound after cleaning.
+The two old neighbors determine the exact activity interval of a hidden
+line. A witness contributes to at most two new certificates per promotion.
+With equally spaced barrier ranks, the ledger bounds the number of forced
+moves of resurfacing lines by $Nb+2d(1+\lfloor h/(b+1)\rfloor)$.
+The actual old envelope determines which neighbor pairs to issue.
+The two surviving visible neighbors account for at most two additional
+moves per external deletion. A streaming algorithm partitions a list into
+chunks of size between $h$ and $2h-1$, allowing one small chunk for a
+short list. A separator meets at most two positive-width chunks in each
+block. This bounds the secondary population once routing and density
+invariants hold. The endpoint B-tree insertion at a leaf cursor produces
+a history of actual split heights, with a linear aggregate bound for the
+level-dependent split prices in Section 3.6.4. Its balanced routing pages
+build an ordered query layout from strictly increasing real endpoint keys.
+The root-guided insertion searches the comparison pages and reuses an
+existing leaf when the endpoint recurs. The snapshot query builds the
+geometric chunks and a pair of directed indexes from arbitrary finite
+block sets. It proves the exact feasible interval for a query line,
+covering empty blocks and tied minima at chunk boundaries.
+A local split redistributes its canonical and actual owners and preserves
+coverage under the surviving-span invariant. The empty-input branch
+reports the full real line for an arbitrary-line feasibility query.
+Rechunking an exposed deletion of a block takes its own chunk and its two
+available neighbors. This bounded enlargement of the printed repair
+window guarantees the required lower chunk size. The lifetime proof
+charges a newly exposed line to its disappearance from the set of hidden
+records, once per block lifetime. Under pair separation, the finite keys of disjoint blocks identify the
+incident lines and bound nonroot canonical lists. All-real chunks
+belong to the root, which splits at most once per height. For internal
+pages the actual separators bound the historical secondary population
+under settled-line ownership, density and local rebuilding. The terminal-page argument handles a single separator key. The checked
+mutable page operations now redistribute a canonical bucket and repair
+its half-settled secondary heap. The charged split cascade includes
+changes at the root. The report writer executes endpoint edits, retirements
+and insertions while preserving the physical cover and the reported
+interval of each line. On every reachable state of a fixed epoch, the arbitrary-time query is correct and takes work linear in the epoch exponent, assuming the merger and secondary-heap interfaces. The proof derives the key and slot caps from the history. The installation and endpoint split bounds account for the physical comparison paths and root splits. Lemma~\ref{lem:symbolic-mixed-epoch} composes the ownership histories,
+actual reported updates and split costs throughout an arbitrary
+fixed-epoch sequence. A comparison with ordinary separated executions
+proves the update bound even for repeated crossing abscissas.
+For an arbitrary nondecreasing deletion function $D$, the actual epoch
+uses $D(j^4)$ with $j=\max(256,\lfloor\log_2 n\rfloor)$. The fixed
+initial range contributes one constant. The general-purpose
+\texttt{boost} interface states its bound with the larger argument
+$(1+\lceil\log_2(n+1)\rceil)^4$. Monotonicity alone does not permit
+discarding this difference inside $D$. The concrete two-round bound
+uses the costs of the chosen secondary and is unaffected.
+The symbolic run queries original-coordinate resident heaps.
+Lemma~\ref{lem:caller-ticket-fields} checks the source of original line
+tickets at the actual public merger interface. A fixed seven-register
+program traverses the marshalled base list and the caller's linked ticket
+list, writing $k$ original handles in at most $15k+9$ instructions.
+The widened merger preserves these handles at every current owner
+base through creation, legal replacement and output disposal. A second
+fixed program follows any visible locator to its current base and
+returns both coordinates and the original handle in at most eight
+instructions. This includes a newly exposed point and a change of owner
+at a shared coordinate. The physical hull proof uses the
+unified hierarchy of Lemma~\ref{lem:spine-rounds} to connect the
+secondary structures to the chart operations.
+\item \textbf{Merger geometry and algorithms.}
+Lemma~\ref{lem:public-two-source-create} verifies creation from the public packets with stable handles, original caller bases and exact visibility marks, including coincident coordinates and empty inputs. Lemma~\ref{lem:physical-visible-union} links and verifies a fixed pointer
+program starting from the actual caller packets. It produces the exact
+static union, retains both source lists, and accounts for all transient
+records. The construction allows shared coordinates and repeated abscissas. An ordered equality sweep includes vertical end rays
+and coincident stretches. Recomputing the splice window yields the updated
+equalities at a cost proportional to the inspected window. The separated bridge search uses the incident
+edges to choose a direction, narrows its admissible index windows after
+jumps, and proves termination and the one-departure bound. The bridge proof treats finite crossings, vertical end rays and disjoint
+abscissa domains. Given the event guards, the search's ordinary
+departures lie between its starting point and contact or in a stored jump
+interval. The recurrence supplies the single-search movement bounds.
+For a legal splice, Lemma~\ref{lem:splice-ray-damage} bounds the old
+equality losses by four, the new equality points by $2|L|+6$ for the replacement list $L$, and the selected records with changed ray exits by eleven. At the level of distinct tagged records the corresponding limits are twelve deletions and $2|L|+14$ additions, including changes at a surviving coordinate. Lemma~\ref{lem:bridge-link-publication} checks the static
+mixed-edge table and the exact physical reporting loop. For disjoint sources,
+Lemma~\ref{lem:static-routing} constructs the whole initial routing table
+from the public packets. Lemma~\ref{lem:native-partners} writes the mixed-edge endpoints into the actual tagged equality records on this heap. Its six machine calls use at most $125n+77$ instructions; this excludes the separate construction of the event packets. The physical edit in Lemma~\ref{lem:spine-faces}
+charges the bridge searches and departures on its chosen repair
+interval.
+Singleton replacement and the splice on its partner chain have checked
+ordered-difference reports. The splice examines the two surviving
+neighbors and the new inputs. These results use list and handle
+representations specified in the merger modules.
+\item \textbf{Certificates and helper structures.}
+Lean proves local clipping, the relation between ray exits and extent
+overlap, monotonicity under shrinking, and the bound on ray hits per
+clipped edge. It constructs ordinary tangent-gap witnesses and checks
+local chord safety for point, tangent and boundary slab witnesses.
+The static creation scan now computes the union hull, all equality events
+and both maximal disjoint families directly from the input chains. It
+uses at most $26(|A|+|B|)+4$ charged comparisons and visits. This includes
+enumeration of the two directional exit streams and both vertical end rays.
+There are checked ordinary boundary-gap witnesses and monotone red and
+blue tests on a refinement site. Given ordered marker gaps, a scan builds
+their cuts and leaves at most two clipped vertices strictly inside each
+gap. Lemma~\ref{lem:real-streak-events} now covers every bounded streak
+whose endpoints are actual finite or outer-side crossings. It also assigns
+the complete directed event streams to their geometric union edges. Deduplicating adjacent marker columns constructs disjoint gaps.
+Lemma~\ref{lem:virtual-streak-cuts} includes enclosed extreme vertices and preserves the actual ray coordinates after simultaneously clipping all processed streaks. The bridge gap routine covers separated horizontal spans. A contiguous streak block of maximally selected records gives the interior
+coverage. The renewed family protects the selected exits under its
+endpoint guards. The measured public path relates the certificate passes and bridge
+searches to the same replacement clock. A strict
+vertex chord internal to a certified slab preserves local clearance.
+Protected search proves the direction, suspension, termination and
+inspection bounds of Lemmas 18--19. The indexed split-array has its own
+comparison and potential proof. The balanced (2,4)-tree algorithms implement
+bulk loading, updates, whole-tree join and split. Search bounds use coherent
+level links. On marked zippers the split uses at most
+$15\lfloor\log_2\min(|L|,|R|)\rfloor+35$ amortized frame visits.
+Single-level link splices and bounded parent/child rewiring have field
+write bounds. Six pointer-machine instructions install the links between
+two records and their exterior neighbors. A finite finger-search program
+returns the target leaf from a represented heap. Its bound is
+$68\lfloor\log_2 d\rfloor+136$ instructions for the smaller search
+distance $d$ in the finger-search specification. The bulk-loading machine constructs the parent levels in at most
+$47n+11$ instructions and uses at most $\max(n-1,0)$ additional live
+records when supplied the linked input. Connecting its constructed heap
+to the search representation, and maintaining that representation
+through all updates, remain open for this nine-field approach.
+The merger uses a separate ten-field implementation.
+Lemma~\ref{lem:physical-finger-tree} gives the mutable operations with a
+search bound in the distance from the supplied finger.
+Lemma~\ref{lem:physical-splitter} uses a saved cursor and inclusive children. The costed certificate construction, both repair passes
+and eligible bridge charges enter Lemma~\ref{lem:costed-merger}. The physical
+implementation proves a separate execution bound through
+Lemma~\ref{lem:spine-case}.
+\item \textbf{Degeneracies.}
+A convex lift preserves every subset's ordered upper chain and every
+legal upper-closure inclusion in a fixed finite universe. For distinct
+abscissas there exists one assignment of cubic coefficients ensuring
+the corrected general-position conditions simultaneously. One-sided
+extremes recover tied contact endpoints, and Lean checks feasibility
+stability and stabilization of minimizers for finite ratio tests.
+There is also a deterministic online construction. For tag $i$ use
+$y+x^2\eta^2+\eta^{3\cdot3^i}$. Distinct monomials of the
+incidence polynomials have distinct leading degrees. Multiplying the
+current exponent by three assigns a fresh tag, and the sparse sign
+algorithm groups equal exponents in quadratic work in the number of
+terms. Lean bounds the expression depth of side and coordinate tests on
+intersections of input-pair lines, including verticals. For a retained pair of inputs, the difference of their lifted ordinates
+divided by their abscissa difference gives the stored crossing key.
+The leading tagged coefficients distinguish different oriented pairs,
+simultaneously over any finite set of historical keys. A comparison with
+the midpoint of two such keys has expression depth at most seven when
+the query expression has depth at most three. The
+physical merger maintains the comparisons it needs by preserving
+the defining records and testing the boundary guards. The bootstrap directory compares sparse terms using the serial
+exponents. Its ticket allocator, also used by the outer rebuilding
+registry, stores $3\cdot 3^i$ in one scalar for tag $i$.
+This integer requires $\Theta(i+1)$ bits in binary. Tags can grow
+linearly with the insertion history in an epoch. Theorem~1 counts exact
+real operations and live records, leaving the word-RAM assertion of
+Section~2.2 open.
+\item \textbf{Lower bounds.}
+For both the printed disjoint-input problem and the fresh-input variant,
+Lean counts at least $(k+1)^n$ connected components with variable
+separators. It unrolls bounded arithmetic computations, encodes accepting
+paths by projections of quadratic varieties and derives the $1/57$ coefficient. For Lemma 28 the checked proof fixes the separators, bounds the
+number of gap boxes accepted by each path using its interior critical
+points, and obtains $(k+1)^n\le 2^h5^{n+2h}$. This suffices for the
+paper's height bound. Theorem 2's two conclusions and the membership
+inequalities in Theorems 30--31 follow from the operational
+data-structure hypotheses alone. Corollary 32 and Theorem 33 are also
+proved for the predecessor and kinetic-heap interfaces. The latter accepts
+a minimum value or an attaining line and permits the fresh-lines restriction. The general Ben-Or component theorem
+remains an external result in the paper's original argument.
+\end{itemize}
+
+\paragraph{Axiom dependencies.}
+The proofs of \texttt{DCH.fullyDynamicHull},
+\texttt{DCH.semidynamicLowerBound} and \texttt{DCH.Merger.existsWithBounds}
+use only \texttt{propext}, \texttt{Classical.choice} and
+\texttt{Quot.sound}. Some unmarked nodes in this blueprint describe
+stronger interfaces, separate applications or alternative proofs.
+
+\subsection{Corrections and their scope}
+\begin{itemize}
+\item \textbf{Changing the predecessor tree capacity (Section 11.1).}
+The stated upper trade-off for an arbitrary nondecreasing capacity
+function fails for the printed construction. A capacity jump can leave
+many old trees intact; every subsequent predecessor query visits each
+one, even at the same input size. Lemma~\ref{lem:jump-tradeoff} constructs
+one capacity function with arbitrarily large violations. The fixed-capacity
+construction and the lower bounds in Theorem~\ref{thm:lower} have separate
+proofs.
+
+\item \textbf{Singleton merger (Section 4.2).}
+Under the paper's definition by geometric points the claimed bridge
+correspondence is false. A singleton above a spanning chain has two
+bridges at one equality coordinate. Directed side incidences identify
+the two bridges. A dedicated state stores tangent endpoints and the pair
+of partner vertices bracketing the singleton abscissa. On deleting a contact
+the scan from the surviving neighbor emits a newly exposed vertex with
+each advance. Replacing the singleton itself can only lower it at the
+same abscissa or remove it. Once a side has width zero, the merger can
+pay a single conversion from the full representation with a constant
+reserve per input. Subsequent replacements in this branch have actual
+cost $O(1+|L|+|L'|)$ in general position. See
+Lemmas~\ref{lem:bridge-crossing}, \ref{lem:singleton-scan}
+and~\ref{lem:merger-singleton}.
+
+\item \textbf{Local shortcut safety (Lemma 12).}
+The shortcut from $(-3,5)$ to $(-1,15)$ has line $y=5x+20$, below
+$(-6,-6)$ on the opposite chain. The concavity argument gives the safety
+property used by geometric clipping: a chord of the outer chain changes
+its height only between the two cutting abscissas. Strict local clearance on
+the changed part preserves equalities and opposite-hull membership. The
+test also accounts for end rays. Local safety applies to a family of
+such cuts. Maintaining splitter colors when cuts are retired and replaced
+requires the additional certificate invariants below. See
+Lemmas~\ref{lem:local-clipping} and~\ref{lem:shortcut-allowed}.
+
+\item \textbf{Multiplicity of bridge search (Section 8.2).}
+Charge an iteration to the endpoint that moves. Before its first directed
+bypass a search stays in the span of its final bridge. A fresh directional
+test puts the first source strictly inside that span, so at most $|P|$
+searches use a bypass. Under the single-search one-departure property,
+any input pays for at most $|P|+2$ departures in the replacement. This
+proves the multiplicity implication for the corrected jump rule, including
+shared endpoints of successive bridges. The explicit estimate in the
+paper's prose gives $|P|\le12$. See Lemma~\ref{lem:bridge-multiplicity}.
+\end{itemize}
+
+\subsection{Alternative constructions in the paper}
+The following proof questions concern alternative implementations.
+The physical construction in Theorem~\ref{thm:merger} and
+Lemmas~\ref{lem:spine-passes}--\ref{lem:spine-case} already gives the
+merger used in Theorem~\ref{thm:dynamic}.
+\begin{itemize}
+\item \textbf{Positive-width merger (Theorem 4).}
+For arbitrary positive-width chains, the proposed static sweep must initialize
+all slices, links and certificates in linear total work. Lemma~\ref{lem:separated-direction} gives an explicit directional test
+on separated subchains. The separated search now has checked admissible-index bounds after
+overshooting a contact. Its initialization for every event tag and the
+retention of the bypass records through an update require verification.
+One must also prove that movements can be charged to replacement inputs, newly outside inputs
+or formerly hidden vertices that become exposed. Multiplicity now supplies
+a constant factor once those hypotheses hold. See
+Lemmas~\ref{lem:merger-create}, \ref{lem:bridge-single-search}
+and~\ref{lem:bridge-charge-eligible}.
+
+\item \textbf{Certificate repair (Sections 7--9).}
+When retiring and creating shortcuts, justify retention of each selected
+ray exit and its witness for a suspended search. Bound provisional
+boundary hits on any edge while sites remain open, and give each unit
+spent on a scan, a site or eventual surfacing a unique owner. See
+Lemmas~\ref{lem:merger-aggressive}, \ref{lem:merger-navigation}
+and~\ref{lem:merger-amort}.
+
+\item \textbf{Unrestricted inputs (Section 10).}
+A direct treatment of overlapping collinear hull edges requires an
+ownership rule and a bound for updating a shared stretch and tied search
+keys. The perturbation route now has separate geometric lemmas: a convex
+lift preserves all strict upper vertex identities, and one-sided queries
+recover the endpoints of true supporting faces. To obtain the run-time
+bound, give the lift a uniform constant-cost realization for every
+predicate, including searches using historical keys or constructed
+intersections. Verify the incidence assumptions and the tied, vertical
+and unbounded cases at the query interface. See
+Lemmas~\ref{lem:convex-lift}, \ref{lem:lift-query},
+\ref{lem:degenerate-merger} and~\ref{lem:degenerate-query}.
+\end{itemize}
+
+\subsection{Interface conventions and corrections}
+\begin{itemize}
+\item \textbf{Certificate definitions.} Coverage includes the two
+sweep ends and the case of an empty event list. A zero-width certificate
+for a singleton uses a strict-interior witness. Established vertical ray
+hits and provisional vertical alignments carry different tags.
+See Definitions~\ref{def:cert} and~\ref{def:generic-site}.
+
+\item \textbf{Phase and splitter contracts.} The postconditions on the
+two printed refinement routines exchange polarities. The statements follow
+their callers and the text of Section 9. The splitter gives exclusive
+ownership to the interior of each child and shares selected endpoints as
+boundary views. A split at its own endpoint can terminate a zero-width
+child. See Definition~\ref{def:splitter} and Lemma~\ref{lem:merger-refine}.
+
+\item \textbf{Interval-tree search and bootstrapping.} Paper Lemma 9 prints
+the right endpoint twice. The interval-containment proof uses $t_1,t_2$.
+The separator proof now concerns the lines actually stored on the path.
+Historical insertions in a secondary need their own rebuilding bound.
+The doubling proof evaluates a possibly discontinuous $D$ at a cap already
+attained by the current historical size. See Lemmas~\ref{lem:tangentSlab}
+and~\ref{lem:localEpoch} and Theorem~\ref{thm:verticalBoost}.
+
+\item \textbf{Queries and lower bounds.} The public answer relation now
+covers empty hulls, low-dimensional tangents and maximal contact faces.
+The decision problem in Definition~\ref{def:disjoint} allows repeated
+$x_i$, while public hull insertion requires a fresh point. The separate
+reduction in Lemma~\ref{lem:fresh-lb} preserves the component count with
+distinct points. Its kinetic version uses increasing times in the
+correct sign convention.
+\end{itemize}
+
+The original paper invokes Hoffmann, Mehlhorn, Rosenstiehl and Tarjan's
+level-linked tree, Preparata's insertion-only hull, and Ben-Or's component
+bound with its computation model. The checked lower bound uses the
+fixed-separator counting proof in Section~\ref{sec:results}. Their required contracts
+are recorded at Theorem~\ref{thm:finger-tree}, Lemma~\ref{lem:preparata}
+and Lemma~\ref{lem:ben-or}. The lower bound does not depend on the dynamic
+merger. For the primary texts see
+\href{https://arxiv.org/abs/1902.11169v1}{Jacob and Brodal, v1},
+its bibliography \texttt{ms.bbl},
+\href{https://doi.org/10.1145/800061.808735}{Ben-Or (1983)}
+and the \href{https://github.com/PatrickMassot/leanblueprint}{Lean Blueprint documentation}.

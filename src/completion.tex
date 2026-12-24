@@ -1,0 +1,2320 @@
+\section{Removing general position and assembling the main theorem}
+\label{sec:completion}
+Section 10 (lines 4490--4528) outlines changes to the merger. Theorem 1
+quantifies over arbitrary finite point sets. This section records several
+ways to handle degeneracies. The physical proof of Theorem~\ref{thm:dynamic}
+uses a padded merger, checks both moving faces and restores the archive
+on every edit. Lemmas~\ref{lem:spine-passes}--\ref{lem:spine-rounds}
+describe that construction.
+
+\begin{lemma}[Vertical columns and exact faces, supporting]
+\label{lem:columns}\lean{DCH.Columns.convexHull_endpoints,DCH.Columns.upperClosure_tops,DCH.Columns.Dictionary.change_ok}\uses{def:hull,def:queries,def:cost}\leanok
+In the functional model, a dictionary of nonempty $x$-columns together with an ordered set of heights
+in each column suffices to reduce maintenance of the upper and lower
+closures to their topmost and bottommost representatives. An update
+requires $O(L(n))$ additional work and a constant number of representative
+deletions and insertions.
+\end{lemma}
+\begin{proof}\uses{lem:chain}\leanok
+Lean implements the update in a red-black tree ordered by the pair of coordinates.
+The old and new top and bottom are obtained by four searches around one edit.
+The returned endpoints transform each old representative set into the new one,
+including when the last point in a column is deleted. The bound is
+$12\lfloor\log_2(n+1)\rfloor+10$ red-black tree visits, counting the
+recursive join inside deletion. Each visit inspects or rotates bounded
+neighborhoods. The tree contains exactly $n$ data records. This gives a functional dictionary bound.
+The physical construction handles tied coordinates through its own
+chart and merger routines.
+
+Replacing one column by its maximum preserves its downward closure.
+Reflect for the minimum. Every cyclic hull vertex is a vertex of one of
+these two chains, including the endpoints of a vertical extreme face.
+Maintain the two representatives and neighboring extreme columns by pointer
+and key. Handle exposure of the next representative by deleting the old
+one and inserting its replacement in the outer structure. Distinct $x$
+in each resulting set removes parallel dual inputs in that set. Collinear
+triples with different $x$ and query ties remain possible.
+\end{proof}
+
+\begin{lemma}[Preservation of strict upper vertices under a convex lift, supporting]
+\label{lem:convex-lift}\lean{DCH.Perturb.upperVertices_lift}\uses{def:hull}
+Fix finitely many representatives at distinct abscissas. Lift $(x_i,y_i)$ to
+$(x_i,y_i+\delta_i)$ with $\delta_i=\eta^2 x_i^2+o(\eta^2)$ as $\eta$
+decreases to zero through positive reals. Use the same lift for a given
+point wherever it occurs. For every sufficiently small $\eta$, the ordered
+list of original identities in the upper hull of every subset is preserved.
+A legal shrinking replacement among these representatives remains a shrinking
+replacement, and the input and output lengths $|L|,|L'|$ are preserved.
+\end{lemma}
+\begin{proof}\uses{lem:chain}
+For $u<v<w$, put $\lambda=(w-v)/(w-u)$. Measure the height of the chord
+at $v$ minus the height of the middle input. Its change is
+\[
+ \eta^2\bigl(\lambda u^2+(1-\lambda)w^2-v^2\bigr)+o(\eta^2)
+ =\eta^2(v-u)(w-v)+o(\eta^2).
+\]
+Every strict triple keeps its sign and every previously collinear middle
+point is strictly below its chord. The monotone-chain pop test for an
+upper chain pops in both the below-chord and equality cases. It therefore
+makes the same stack decisions on every sorted subset. Finitely many
+triples suffice for one choice of the bound on $\eta$. In the test set
+$(-1,0),(0,0),(1,0)$ the middle input stays below the lifted upper edge.
+Reflect first and apply the same argument to compute the lower chain.
+
+For a shrinking replacement compare each inserted input against the old
+upper edge spanning its abscissa. Strict inequalities persist, and equality
+in the open edge becomes strict by the chord calculation. At a retained
+endpoint use equality of the common lifted record. The lift preserves every abscissa, so the new horizontal span stays
+inside the old span. Equivalently, the upper vertices
+of the union of old and new inputs are still the old outer vertices. This
+gives upper-closure inclusion, including when one chain is empty or a
+singleton. Apply vertex-list preservation to the two merged sets to identify
+the reported set difference. If two records at the same abscissa occur in a
+history, require a consistent lift and prove the corresponding same-column
+comparison separately.
+\end{proof}
+
+\begin{lemma}[Exact support slopes and face endpoints under the lift, supporting]
+\label{lem:lift-query}\lean{DCH.Perturb.recoverUpperFaces}\uses{def:queries,lem:convex-lift}
+For a nonempty set of column representatives and a real query point $q$, let
+$J(q)=\{t: (q_x-x_i)t\le q_y-y_i\ \text{for all }i\}$.
+Raise $q_y$ by $\eta$ and use the lifted data. For sufficiently small
+positive $\eta$ the perturbed interval is empty exactly when $J(q)$ is
+empty. Its finite endpoints converge to the corresponding endpoints of
+$J(q)$, including when the real interval is a singleton. Each finite
+endpoint can be reconstructed from an attaining nonparallel input and
+the original query. At any recovered finite real slope, two one-sided
+extreme queries give the exact endpoints of the original maximal face.
+\end{lemma}
+\begin{proof}\uses{lem:duality}
+For $c_i=q_x-x_i>0$, the upper bound on $t$ is
+$(q_y-y_i+\eta-\delta_i)/c_i$. For $c_i<0$ the same ratio is a lower
+bound. A parallel constraint with $c_i=0$ is a scalar feasibility test.
+Since $\delta_i=O(\eta^2)$, every old weak inequality is relaxed. An
+infeasible parallel test or a strict gap between the largest lower and
+smallest upper bound persists for small $\eta$ by finiteness. Feasibility
+and missing bounds therefore have exactly the asserted behavior. Strictly
+suboptimal ratios stay suboptimal. For any winning index at a finite end,
+recompute $(q_y-y_i)/c_i$ on the original coordinates. This also avoids
+the need for a limit operation on the pointer machine.
+
+At a real slope $t$, the dual values tested at $t\pm\eta$ are
+$x_i t-y_i\pm\eta x_i-\delta_i$. First minimize the real value,
+then maximize $x_i$ for the minus sign or minimize $x_i$ for the plus
+sign. Strict real gaps dominate both shifts. In particular a single
+extreme answer is an original maximizer; the two answers identify the
+ends of any tied face. For a stored upper vertex, each finite endpoint
+of its feasible slope interval gives an incident face. Return the other
+endpoint as its neighbor. A nonvertex in the relative interior of an
+upper edge gives a singleton feasible interval and the two true endpoints
+of that edge. For an exterior query, the recovered contacts are the
+supporting faces through $q$. Use extreme columns for vertical contacts
+and the boundary rules of Definition~\ref{def:queries} for a single
+point or segment. These are geometric postconditions for an oracle allowed
+to compare the lifted data and return active identities.
+\end{proof}
+
+\begin{lemma}[Machine comparisons for symbolic merger predicates]
+\label{lem:native-symbolic-predicate}\lean{DCH.Perturb.Sparse.Physical.Template.Form.native_records,DCH.Perturb.Sparse.Physical.Template.Geometry.native_predicates,DCH.Perturb.Sparse.Physical.Template.Geometry.uniform}\uses{def:model,def:cost}\leanok
+For a fixed predicate on stored inputs and intersections of input-defined lines, there is finite code for the line-side and coordinate tests at a positive infinitesimal. It accepts real coordinates and online exponents through bounded record-field paths. Its instruction bound is uniform at fixed operand arity. It preserves the caller's heap and returns zero on an identically vanishing polynomial.
+\end{lemma}
+\begin{proof}\leanok
+Compile the homogeneous arithmetic into a fixed table of exponent and coefficient expressions. The machine adds all coefficients with each matching exponent, discards zero totals and keeps the least exponent with nonzero coefficient. Its sign agrees with the geometric polynomial for every sufficiently small positive specialization. Each input-defined line has two defining points at most, and each constructed site has two defining lines at most. Therefore both tests draw from a finite family of fixed shapes at bounded arity.
+\end{proof}
+
+\begin{lemma}[Alternative merger with distinct caller bases, Section 10]
+\label{lem:degenerate-merger}\lean{DCH.Merger.degenerate_refinement}
+\uses{def:merger-interface,def:cost}
+For two irredundant upper chains, allowing shared coordinates, repeated
+abscissas across the pair, collinearities and multiple auxiliary incidences,
+implement the interface of paper Theorem 4, retaining the ordered
+vertex-difference result, the same amortized cost and linear space.
+Coincident stretches need ownership even for four distinct abscissas:
+the segments joining $(0,0)$ to $(3,3)$ and $(1,1)$ to $(2,2)$ overlap.
+The update identifies one side of a shared coordinate. Lean proves that
+retention on the other side preserves the union hull and yields an empty report.
+This variant requires both original base identities even when the
+caller supplies distinct bases for the same coordinate. The physical
+merger of Theorem~\ref{thm:merger} uses one directory entry per coordinate.
+\end{lemma}
+\begin{proof}\uses{thm:merger,lem:columns,lem:convex-lift,lem:native-symbolic-predicate}
+\emph{Open obligation.} Represent a maximal coincident stretch by its two
+ends and ordered incident pieces. A location may simultaneously be an input,
+an equality and a ray hit. Predicates at a boundary test sides immediately
+before and after the event. Along the interior of an equality stretch
+choose a consistent color owner. Split or coalesce the stretch on a
+replacement and prove how to find the first changed incidence without
+walking all hidden inputs. Permit touching extents at a simultaneous
+opposite-ray hit. Revisit the four-hit and eleven-origin counting proofs
+for groups of coincident hits, including several transitions at one input.
+For bridges choose the far endpoints of a maximal collinear supporting
+face. Reprove the report rule for a vertex promoted from the interior
+of a collinear face. Verify that surviving strict old vertices stay strict.
+
+The source suggests an additional lifecycle stage. Give a rank/credit to
+a point on a common stretch and prove by nested closures that partial
+deletions, tangencies without a polarity switch and multiple event roles
+satisfy the phase credit inequalities. Couple this to the transient
+record bound during refinement. For an alternative implementation, Lemma~\ref{lem:convex-lift}
+gives a lift preserving the strict vertices and replacement lengths.
+The theorem \texttt{DCH.Perturb.generic\_position} supplies the
+nonforced incidence conditions simultaneously for a fixed finite universe
+with distinct abscissas. Its cubic coefficients depend on that universe.
+For online assignment use
+$\delta_i=x_i^2\eta^2+\eta^{3\cdot 3^i}$ for tag $i$. The theorem
+\texttt{DCH.Perturb.online\_general\_position} proves the same
+general-position and chain properties without future input coordinates.
+In a height polynomial of degree at most two, distinct monomials have
+distinct highest degrees after substitution by uniqueness of base-three
+digits. A sparse polynomial sign test combines equal powers and picks
+the least power with a nonzero coefficient. Lemma~\ref{lem:native-symbolic-predicate} verifies the bounded homogeneous tests on the actual machine. Connecting these calls to every certificate search requires the stored paths to the defining records, including records retained during extractor rebuilds. Distinct live abscissas alone give no such guarantee
+for a deleted representative and its replacement at the same abscissa.
+\end{proof}
+
+\begin{definition}[Historical interval-tree keys]\label{def:retained-key}
+\lean{DCH.Perturb.serialExponent,DCH.IntervalTree.Sentinels.Symbolic.RecordKeys.Powers.ready,DCH.IntervalTree.Sentinels.Symbolic.RecordKeys.Row.Valid,DCH.IntervalTree.Sentinels.Symbolic.RecordKeys.Key,DCH.IntervalTree.Sentinels.Symbolic.RecordKeys.Cut}\uses{def:query-index,def:model}\leanok
+A retained key is a sentinel, zero or the crossing of two input lines
+in strictly increasing abscissa order. A cut is a key or the separator
+of two keys. Each endpoint record stores the point, its ticket $i$ and
+the exponent $3\cdot3^i$. The power table associates each issued ticket
+with this exponent and keeps the next power ready.
+\end{definition}
+
+\begin{lemma}[Native comparison of retained interval-tree keys]
+\label{lem:native-record-key}\lean{DCH.IntervalTree.Sentinels.Symbolic.RecordKeys.Physical.comparator,DCH.IntervalTree.Sentinels.Symbolic.RecordKeys.Physical.uniform,DCH.IntervalTree.Sentinels.Symbolic.RecordKeys.Physical.Entry.comparator,DCH.IntervalTree.Sentinels.Symbolic.RecordKeys.Physical.Records.comparator}\uses{lem:native-symbolic-predicate,def:retained-key}\leanok
+For every pair of historical record keys or separator midpoints, the finite pointer-machine comparison returns exactly the ordering used by the hierarchy on the same valid records. It dereferences bounded paths to the defining rows, accepts coincident values and both permanent sentinels, and preserves the heap. One fixed entry reads the six constructor tags through two root pointers into three-field records. It dispatches to the relevant comparison with an instruction bound independent of the values, tags and hierarchy size.
+\end{lemma}
+\begin{proof}\leanok
+A separator uses at most two leaf keys, so two separators refer to at most eight endpoint rows. For a finite crossing with positive horizontal difference $d$ and lifted height difference $h$, the encoded value is $h/(d+|h|)$. The machine computes the sign of $h$ before comparing normalized fractions by cross multiplication. Midpoints average the two normalized keys. Positive denominators justify the sign test, and agreement for sufficiently small positive perturbations identifies the result even at equality.
+\end{proof}
+
+\begin{lemma}[Alternative direct treatment of tied envelope keys and path queries]
+\label{lem:degenerate-query}\lean{DCH.Parametric.tied_query_refinement}
+\uses{def:it,def:queries,def:cost}
+Parameterize the upper hierarchy by its merger operations and postconditions.
+Instantiate it with the degenerate merger and extend the block and interval-tree algorithms
+to tied endpoints and arbitrary query lines. Each update and query retains
+the budget in the general-position assembly. At a support slope return
+the extremal slopes of the active lines when face endpoints are required.
+\end{lemma}
+\begin{proof}\uses{lem:degenerate-merger,lem:itPath,lem:queryDescent,lem:dynamicQueries,lem:lift-query,lem:native-record-key}
+\emph{Open obligation.} Encode a boundary as an ordered key with left,
+at-key and right comparisons, or store equal keys together with handles
+to their incidences. Prove that a path queried at the boundary contains
+a minimizer for each requested side, that separator equality in paper Lemma 9
+holds there, and that empty, point, interval and unbounded feasible slope
+sets are distinguishable. For $q\in S$ its own dual imposes an identity
+inequality. Use the extremal active slopes at the ends of its activity
+interval to recover its two adjacent vertices. A singleton activity interval
+can identify a nonvertex input on an edge. A two-vertex hull and a single
+vertical column have their own answers. Bound the cost of obtaining both
+extremal slopes without scanning a high-multiplicity group. In particular
+reprove the historical-size bound on a secondary at a repeated tree key,
+or specify a tie ordering and verify the bound on its canonical nodes.
+
+For the perturbation alternative, Lemma~\ref{lem:lift-query} gives exact
+query semantics from a bounded number of directional and contact searches.
+Lemma~\ref{lem:native-record-key} verifies the comparison of historical endpoints and separator midpoints on the machine. The mutable hierarchy must maintain the defining paths when individual records are rebuilt. Show that one-sided probes, retained tree keys, and
+coincident or unbounded answers satisfy the search contracts. Uniformly
+bound the degree and number of coefficients of the expressions produced
+along any trace, including compositions of constructed intersections.
+Finiteness of the set of comparisons on one trace supports specialization
+at sufficiently small $\eta$ but does not by itself give the required
+per-predicate cost.
+\end{proof}
+
+\begin{lemma}[Public queries from directional parametric heaps]
+\label{lem:primal-queries}\lean{DCH.IntervalTree.Index.directional_correct,DCH.upperFaceQuery_correct,DCH.Primal.tangent_correct,DCH.Primal.neighbor_correct,DCH.Primal.extreme_correct,DCH.Primal.Stores.base_dynamic,DCH.Primal.Stores.optimal_trace,DCH.Primal.Stores.call_correct}\uses{def:queries,lem:duality,lem:directional-base}\leanok
+From an arbitrary-line right-contact heap with vertical queries that break
+ties toward the line active on the right, maintain an unrestricted planar
+point set in eight rotated or reflected copies. All three public queries
+take $O(1+V(n)+A(n))$ worst-case work for one vertical query bound $V$ and
+one arbitrary-line query bound $A$. With logarithmic historical update
+bounds the functional construction has logarithmic amortized updates and
+linear retained space. The explicit rebuilding base has logarithmic
+amortized insertion and $O((n+1)L(n))$ amortized deletion.
+\end{lemma}
+\begin{proof}\leanok
+At any query time, the interval tree follows the same search path on a
+nonempty interval immediately to the right. Agreement of the path
+envelope there extends a right-active path minimizer to the full set.
+Among lines tied at a slope this minimizer has the least primal abscissa.
+Slope reflection gives the greatest. The convex hull intersected with its
+supporting line equals the segment between these two original inputs.
+
+Use four quarter-turn coordinate frames for the public query and keep a
+slope-reflected copy of each. Each frame examines the two candidate bounds
+of the query line. An equality test at the proposed slope discards spurious
+contacts. Every supporting ray from the query through a distinct input has
+a frame in which its slope is a finite bound. At most eight maximal faces
+survive. Their ordered endpoints distinguish both exterior tangents, edge
+interiors, polygon vertices and segment endpoints. A strict separating
+functional gives both exterior rays. Weak separation, including a proper
+affine span when the hull has empty interior, proves completeness on the
+boundary. For a nonzero extreme direction choose a frame where the normal has positive
+second coordinate and make one vertical search. For the zero direction a
+vertical search at slope zero selects a stored maximizer if the set is nonempty. The proof uses ordinary
+real coordinates and allows arbitrary vertical and collinear inputs.
+\end{proof}
+
+\begin{lemma}[Public queries on a mutable chart store]
+\label{lem:native-public-queries}\lean{DCH.Primal.Physical.extreme_runs,DCH.Primal.Physical.boundary_outer,DCH.Primal.Physical.Workspace.Sampling.opposite_singleton,DCH.Primal.Physical.Workspace.Sampling.collect_result,DCH.Primal.Physical.StaticQueries.snapshot,DCH.Primal.Physical.StaticQueries.public_queries,DCH.Primal.Physical.StaticQueries.represented,DCH.Primal.Physical.StaticQueries.call}\uses{lem:primal-queries,def:cost}\leanok
+Suppose the eight chart heaps share a physical representation and their
+directional vertical and arbitrary-line routines preserve it. If each
+such query takes at most $t$ instructions with peak space $s$, then the
+three public queries run in $O(1+t)$ instructions. The peak is bounded
+by the maximum of $s$ and the initial heap size.
+For each fixed finite set $S$, there exists a physical representation
+of all eight charts. A single public pointer machine accepts any legal
+extreme-point, tangent or neighboring-point query on this state and
+returns its specified answer in worst-case $O(L(|S|))$ instructions,
+with peak space at most $48(1+|S|)$ records. The returned state
+represents $S$ for the next query.
+\end{lemma}
+\begin{proof}\leanok
+Two opposite vertical searches at slope zero identify a singleton equal
+to the query. The tie rule selects the least abscissa in each chart, so
+coincidence in both charts forces both coordinates of every input point.
+Each of the eight chart searches saves an arbitrary-line result and two
+directional endpoints in fixed registers. A division-free incidence
+test filters the candidates before the finite classifier writes the
+public answer. If the arbitrary-line search reports no finite source,
+the incidence test still certifies any face that is kept. The machine
+routine implements all branch tests, argument transformations and output
+writes. An extreme query uses one vertical search and at most 47 further
+instructions. For the fixed-set representation, store each chart's
+balanced upper chain with a vertical index and a right-contact index.
+Their pointers share a chart header. Each chart contributes at most
+$6(1+|S|)$ records. The dispatcher reads the public operation tag and
+returns the selected routine's answer through the public output registers.
+\end{proof}
+
+\begin{lemma}[Assembly of Theorem 1 from a single physical chart]
+\label{lem:hull-program-assembly}\lean{DCH.Primal.Physical.ChartStore.realizes,DCH.Primal.Physical.SingleChart.chartStore_spec,DCH.Primal.Physical.SingleChart.realizes}\uses{lem:native-public-queries,def:cost}\leanok
+Suppose a single chart program supports legal point insertions and deletions
+in amortized $O(L(n))$ time. Every vertical and right-contact query
+returns in worst-case $O(L(n))$ time. A vertical query selects the
+minimizer active on the right, or returns no line for an empty set.
+Whenever the contact query has a feasible parameter, its answer identifies
+a line attaining the finite right bound or reports that the interval is unbounded above.
+The chart starts empty, uses
+$O(1+n)$ local peak space, and works alongside any disjoint set of heap
+records, returning those records intact. Eight copies of this program
+implement the public machine and trace bound in Theorem~\ref{thm:dynamic}.
+\end{lemma}
+\begin{proof}\leanok
+Give each copy private registers and a disjoint portion of the shared heap.
+For an edit, save the original coordinates and pass the transformed pair
+to each of the eight copies in turn. Their credits add, including while
+only some copies have received the edit. Each query preserves credit and
+Lemma~\ref{lem:native-public-queries} bounds the public search.
+For the update-only inequality, put zero on both sides of the
+per-call time budget for a query. Since the credit is unchanged,
+the same telescoping argument applies to both sums over a mixed trace.
+\end{proof}
+
+\begin{lemma}[Reduction to maintaining the physical index]\label{lem:physical-index-edits}
+\lean{DCH.Parametric.PaperHull.verified,DCH.Kinetic.paperKineticHeap,DCH.Primal.Physical.ChartIndex.optimal_empty,DCH.Primal.Physical.ChartIndex.of_edits}\uses{lem:costed-merger,lem:optimal-functional-hull,lem:hull-program-assembly}\leanok
+The costed merger gives the functional hull and kinetic heap bounds.
+A single physical chart with framed insertion and deletion routines
+maintaining the query index for the two bootstrap rounds suffices for
+the full pointer-machine theorem. Its empty index has a null root.
+\end{lemma}
+\begin{proof}\leanok
+Instantiate both reductions with the costed merger. The empty tree has
+no reachable secondary records. The index supplies the physical vertical
+and contact queries. Its history bound of twice the live size converts
+their time and space bounds to the current cardinality. The single-chart
+construction then dispatches the public operations.
+\end{proof}
+
+\begin{lemma}[Global rebuilding of a physical chart]\label{lem:physical-global}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Editor.replay_runs,DCH.Primal.Physical.ChartIndex.Growth.dispose_runs,DCH.Primal.Physical.ChartIndex.Growth.Editor.reset_runs,DCH.Primal.Physical.ChartIndex.Growth.Editor.delete_runs,DCH.Primal.Physical.ChartIndex.Growth.Editor.edits,DCH.Primal.Physical.ChartIndex.Growth.of_updates}\uses{lem:physical-index-edits}\leanok
+Suppose a framed physical editor realizes the two historical heap updates,
+maintains the query index, and supplies lists of live points and owned rows
+when a deletion leaves at most half the insertion count live.
+The historical bounds then imply the current-size bounds for Theorem~1.
+\end{lemma}
+\begin{proof}\leanok
+Let $h$ count insertions since the last reset, including its seed points,
+and let $m$ be the live size after deletion. The controller doubles $m$
+and tests $h<2m$. When this fails it saves both list heads and clears the
+editor registers. Starting from the empty editor, it reads two coordinates
+and a next pointer per iteration. The loop pays thirteen instructions
+per point in addition to the actual insertion costs and one final test.
+The old rows and the caller's frame remain disjoint from the new chart.
+Releasing $r$ old rows costs $4r+3$ instructions. The peak includes
+both charts. With $B(j)=\sum_{i=1}^j L(i)$, the inequality
+$B(h)-B(m)\geq mL(m)$ pays for replay. A constant multiple of
+$B(h)-B(\lvert S\rvert)$ added to the editor credit pays also for
+reclamation, since $h\leq 2(m+1)$ before the triggering deletion.
+The reset leaves insertion count $m$, including when $m=0$.
+\end{proof}
+
+\begin{lemma}[Point registry of a fixed epoch]\label{lem:physical-registry}
+\lean{DCH.Parametric.Outer.Catalog.TicketTree.augment_runs,DCH.Parametric.Outer.Catalog.TicketTree.before_erase,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Registry.Wiring.add_detail,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Registry.Wiring.erase_detail,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Registry.Wiring.add_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Registry.Wiring.erase_runs}\uses{lem:physical-index-edits}\leanok
+In either bootstrap round, registration and removal of a point in a
+represented epoch of exponent $j$ each take at most $C(j+1)$ pointer
+instructions. Insertion needs at most three additional rows. Removal
+preserves the set of allocated addresses. Both return the affected row
+and restore the registry for the next call.
+\end{lemma}
+\begin{proof}\leanok
+Search the red-black tree by both coordinates. A new key receives a
+payload with a permanent perturbation exponent and a tree node.
+The two extra fields of each new record identify the allocation list.
+Joining this list of at most two rows to the old list takes at most seven
+instructions. Prepend a row to the live list, store the ticket there and
+write the reverse pointer into the ticket. Reusing a ticket changes its
+current owner. The map of primary insertion numbers to physical rows
+still agrees at every other live insertion. On deletion the search
+recovers the address selected by the functional deletion. Splice out
+that row, leaving the two coordinates readable for the primary update.
+The release list retains retired rows for rebuilding.
+\end{proof}
+
+\begin{lemma}[Block ranks and carry joins, Section 3.3]\label{lem:physical-ranks}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Blocks.step_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Blocks.State.erase,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Group.fifo_group,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Group.Native.build_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Group.Native.execute_runs}\uses{lem:physical-registry}\leanok
+For a legal insertion in an epoch of exponent $j$, the represented
+rank lists can be updated in $215(j+1)$ instructions with at most two
+new rows. Deletion keeps the rank schedule. Before the insertion changes
+these lists, suppose the incoming singleton and the old roots use one
+directory and have counted, threaded hulls. The rank search and all
+carry joins return the root for the selected slot and a record of the
+inputs and output of each promotion. With $t$ the primary cost of the
+functional insertion this takes at most $88(j+1)+11340t+20$ instructions
+and at most $162t$ extra rows at peak.
+\end{lemma}
+\begin{proof}\leanok
+Find the first rank with room for the incoming block. At each lower rank
+put the incoming root and all resident roots in a queue. Take the first
+two roots, join them and append the new root. Since the degree is a power
+of two, consecutive rounds pair exactly the roots of the functional
+balanced join. Release the temporary queue, save the input and output
+pointers and carry the root up one rank. Charge each round to the joins
+and the number of input slots. The rank update recycles the retired
+slots, adding a header or slot only when necessary. These bounds cover
+the two routines separately. The controller must still maintain the
+deletion structure, publish the changes and reclaim obsolete records.
+\end{proof}
+
+\begin{lemma}[Queued publications for a block insertion]\label{lem:physical-publications}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Lift.packed_leaf,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Lift.packed_execute,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Group.Native.queue_meaning,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Lift.packed_publish}\uses{lem:physical-ranks}\leanok
+The six-field implementation constructs a singleton from its two
+coordinates in $217$ instructions with six extra rows. Given its
+represented root and the old rank lists and roots, the carry routine
+takes at most $616(j+1)+79380t+140$ instructions and $324t$ extra rows.
+From the resulting list of promotions and the saved singleton address,
+the publication routine builds a queue in at most $448t+203$
+instructions and $4t+2$ extra rows. Here $t$ denotes the primary
+insertion cost. Decoding the queue with the updated ticket map and
+the epoch chunk size gives exactly the functional journal.
+\end{lemma}
+\begin{proof}\leanok
+Encode each nine-field record in two physical rows. Fix the old
+addresses and translate new pointers as records are allocated. Walk
+the promotion list from the last join back to the first. For each join,
+copy the incoming hull followed by the resident hulls in slot order,
+then reverse the stack. The number of vertices read is bounded by the
+number of records in the functional hull indexes. Put a pointer to this
+list and the counted output root in the command. Prepending commands
+restores rank order. Prepend the singleton last. The catalog matching
+theorem identifies the retired points, and the bulk packing rule
+determines the published chunks. The queue leaves endpoint construction
+and index edits to the consumer. Temporary rows retained for later
+release are included in the per-call space charge.
+\end{proof}
+
+\begin{lemma}[From an issued ticket to publication packets]\label{lem:physical-packets}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Delivered.add_handle,DCH.Primal.Physical.ChartIndex.Buckets.Lines.openLine_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Group.Writer.expand_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Lift.Owner.publishPinned_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Lift.registeredInsert_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Delivered.insert_runs}\uses{lem:physical-registry,lem:physical-publications}\leanok
+Let $j$ be the epoch exponent and $t$ the primary insertion cost.
+Start with the represented ranks and owner cells and the issued
+ticket for a legal insertion. The ticket lies outside the incidence
+registry, rank heap and owner cells. A returning ticket retains its
+link to the old owner cell. One finite routine produces the exact
+ordered journal, including the physical line handles, endpoint keys
+and arcs, in at most $2169(j+1)+80075t+1583$ instructions and
+$334t+35$ additional rows. It updates the ranks and owner positions.
+The incidence lists still describe the index before dispatch.
+\end{lemma}
+\begin{proof}\leanok
+Compare the stored ticket exponent with the next unused exponent.
+For a new line allocate a descriptor, the three incidence lists' link
+rows and one cell for the slot address. For a returning line follow
+the two links. Save the rank handles and initialize the unbounded
+cuts on first use. After promoting blocks, walk the final upper chain
+to store the slot and root occurrence in each affected owner cell.
+The saved ticket links and separation from the caller's frame follow
+from the preceding registry operation. For each queued publication
+follow the retired list and the counted hull. Use one point of
+lookahead to build the crossing keys, then reverse the packet lists
+into their specified order. If $n$ counts the old points, new points
+and headers in the queue, then $n\le t+2$. Packet expansion costs
+at most $228n+25$ instructions and $6n$ new rows. The peak bound
+includes all rows retained for subsequent reclamation.
+\end{proof}
+
+\begin{lemma}[Deleting a singleton child of a merger]\label{lem:physical-singleton-replace}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.SingletonEdit.Join.supplied,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.SingletonEdit.replace_runs}\uses{lem:physical-ranks}\leanok
+Consider a represented merger with a visible singleton child. Given
+the parent and slot pointers and the sibling thread supplied by the
+join, replace the singleton on either side by the empty list. If the
+ordered difference has length $r$, the nine-field routine takes at
+most $35r+41$ instructions and at most $r$ additional records. It
+returns the ordered packet and preserves the addresses of survivors.
+\end{lemma}
+\begin{proof}\leanok
+The parent slot determines the two neighbors. Their occurrences on the
+sibling thread delimit the newly visible interval. The machine locates
+these boundaries in at most 32 instructions, using the end of the
+thread when a neighbor is absent. It walks backwards and prepends each
+new occurrence to the output packet. The order of this packet is the
+order along the hull. The field updates remove the old occurrence and
+restore both source lists. The surviving occurrences keep their
+original locators.
+\end{proof}
+
+\begin{lemma}[Bridge repairs on the caller's two threads]\label{lem:physical-bridge-cases}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Init.create_runs,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Init.fork_runs,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.end_to_end,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.direct,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Mark.silent,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Mark.exposed_runs}\uses{lem:physical-ranks}\leanok
+The ten-register creation routine takes two disjoint chains of records
+with point addresses in a shared directory. For input length $n$ and
+output length $m$, it runs in linear time with at most $2n+3$ extra rows.
+For a legal replacement on either side, suppose the old point disappears,
+the resulting chains are disjoint as point sets, and the replacement
+packet uses point addresses distinct from the three header addresses.
+Write $\ell=|L|$ and $r=|L'|$. Each of the following cases has a
+routine taking at most $186+37\ell+51r$ steps and $2\ell+r$ extra rows.
+The cases are that no changed incoming edge crosses between the chains,
+that the report is empty, or that the report equals the replacement list.
+Each routine returns the ordered packet and a reusable representation.
+\end{lemma}
+\begin{proof}\leanok
+Copy the two input chains, build the source lists, and wire the public
+thread. On replacement, splice the packet and keep the two old neighbors
+of the deleted occurrence. Update field five of the right neighbor,
+if present. An empty report can require a bridge directly between the
+old neighbors. When the report equals the nonempty replacement packet,
+its two ends give the only possible changes of side. For the remaining
+case with no changed incoming bridge, clear the right guard. The common
+return code follows the resulting thread and transfers the locators.
+Its proof retains the old addresses of surviving points and all caller
+rows outside the edited structure. These case proofs leave open the
+general search for a mixed sequence of exposed vertices.
+\end{proof}
+
+\begin{lemma}[Two levels after a singleton deletion]\label{lem:physical-two-level}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.SingletonEdit.Join.represented_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Lift.Owner.Solo.execute_runs}\uses{lem:physical-singleton-replace}\leanok
+At a freshly wired pair of merger levels, delete a visible child
+whose only point is absent from the sibling. Starting with the
+occurrence and header, the packed routine takes at most $1092r+2021$
+instructions and $8r$ additional records. With the stored rank and
+owner lookup included, the bound is $8j+1092r+2055$.
+\end{lemma}
+\begin{proof}\leanok
+Read the child slot from the occurrence. Apply the lower replacement
+and use its ordered report as the packet at the upper level. The
+two tables in the resulting heap have valid locators and retain the
+survivors. The decrease of $1092r$ in the potential pays for the
+output traversal in the call that begins with the occurrence.
+\end{proof}
+
+\begin{lemma}[Two complete deletion paths of the base index]\label{lem:physical-index-cycle}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Serving.begin_add,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Serving.erase_hidden,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Serving.erase_leaf}\uses{lem:physical-packets,lem:physical-index-edits}\leanok
+For a represented base index at level $j\ge256$, deleting a hidden
+point or deleting a point in a rank-zero block returns another
+represented query index. The increase in the space bound is at most
+five records for the hidden case and twelve for the rank-zero case.
+For insertion, the checked prefix produces the ordered journal and
+the registered index with the old secondary potential.
+\end{lemma}
+\begin{proof}\leanok
+Preserve the historical endpoint records separately from the temporary
+journal and the mutable page headers. The hidden case executes a single
+erase. In the rank-zero case the journal first retires the old line
+and publishes no new reports. Its plan follows from replay up to the
+publication. No search for new endpoints is needed in this case.
+Compose the runs at their loop tests and add their potential
+inequalities. The bound includes the final failed test, return and
+resident rebuild. The deletion charge still contains the base
+secondary deletion cost at $j^4$. Insertion can extend the ticket book
+without retesting the earlier comparisons because the keys of the old
+index are supported on the old ticket domain.
+\end{proof}
+
+\begin{lemma}[The first publication and its inverse update]\label{lem:physical-first-call}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Isolated.bootstrap,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Cold.add,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Cold.roundtrip}\uses{lem:physical-index-cycle}\leanok
+Starting from the empty base index at level $j\ge256$, the first
+insertion produces a queryable index. Deleting the point on the
+resulting heap returns a queryable index with empty live set.
+Both operations preserve the caller's disjoint frame.
+\end{lemma}
+\begin{proof}\leanok
+The singleton report has two unbounded endpoints. The machine
+constructs their two leaves and parent, registers the line, then
+executes publication on the new directory. The first insertion
+occupies rank zero. Its inverse update retires the line and executes
+the queued deletion using the same stored ticket. The proof adds
+the two prices and cancels the intermediate resident potential.
+\end{proof}
+
+\begin{lemma}[Mixed updates before the first rank carry]\label{lem:physical-first-rank}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Isolated.renew,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Isolated.complete,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Serving.add_leaf,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.represented.update,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.represented.view,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.LowHistory.execute,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.LowHistory.from_empty,DCH.PointerMachine.Routine.Runs.peak_by_time}\uses{lem:physical-first-call}\leanok
+In a base epoch with exponent $j\ge256$, consider a legal sequence
+with fewer than $\mathrm{degree}(j)$ insertions in total.
+One fixed insertion routine and one fixed deletion routine update the
+live set with a queryable index after each call. Insertion has amortized
+cost at most $C(j+1)$ for a fixed merger implementation. Deletion
+uses the base secondary budget. The peak over this sequence is at
+most the initial heap size plus the charged instruction count.
+\end{lemma}
+\begin{proof}\leanok
+The insertion routine tests the saved directory root. After startup,
+the two sentinel keys remain in the directory even if every point has
+been deleted. Both endpoint comparisons are executed on each new
+singleton report. The ticket of an absent point has no owner, so no
+transfer charge is needed. Protect the pending packets separately from
+the mutable page rows, and restore this separation after each publication.
+The loop pays for the final unsuccessful test and the return to the
+caller. All occupied slots remain at rank zero, so the deletion
+lemma applies. Add a constant multiple of the symbolic epoch balance
+to the resident potential. Consecutive calls use precisely the same
+intermediate store apart from the two updated argument ports.
+The peak bound follows because a single instruction allocates at most
+one row. It does not give the required linear bound for a full epoch.
+\end{proof}
+
+\begin{lemma}[Repeated local replacements in the shared directory]\label{lem:physical-fork-history}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.History.fork_sequence,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.History.Invoked.survives}\uses{lem:physical-bridge-cases}\leanok
+From two threaded child hulls, create a parent and execute a finite
+sequence of legal replacements on either side using packet rows from
+the caller's frame. Require the pivot to be absent from the opposite
+side and the new inputs to be disjoint. If the pivot disappears,
+require the report to start with a subsequence of the packet.
+The remaining run and the right guard, when present, belong to one
+source.
+Creation and all calls together cost at most
+$446(1+N+\sum_i(1+|L_i|+|R_i|))$, where $N$ counts initial input
+occurrences. Every surviving occurrence keeps its slot.
+\end{lemma}
+\begin{proof}\leanok
+The creation routine threads the parent and installs the two child
+roots. Each call either keeps the pivot or splices the incoming rows
+and repairs the visible interval. The packet scan charges hidden
+candidates too. The returned directory, including the surviving slots,
+serves as the next input. Summing the local charges gives the bound.
+\end{proof}
+
+\begin{lemma}[Accounting for comparisons and secondary transfers]\label{lem:physical-invoice}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.trials_real,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.comparison_count,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.epoch_allowance,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.reticket_invoice,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.extraCredit.add,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.extraCredit.erase}\uses{lem:physical-index-cycle}\leanok
+For a base epoch at exponent $j\ge256$ with $m$ insertions and $d$
+deletions, the total supplemental charge for the executed journal
+commands is at most $C(mj+d\,\mathrm{baseCost}(j^4)^2)$.
+There is a nonnegative credit with this allowance per operation.
+\end{lemma}
+\begin{proof}\leanok
+Realize the comparisons of the entire symbolic history with one
+perturbation. The same searches fail in that replay, so the bound
+on forced secondary work applies to their sum. Extending the ticket
+book preserves old comparisons. Minimize the unused allowance over
+histories reaching the current state. Appending a command sequence to
+a minimizing history proves the two credit inequalities.
+\end{proof}
+
+\begin{lemma}[A base chart through rank promotions]\label{lem:physical-promotions}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Serving.add_covered,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Serving.add_short,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.from_empty,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.first_carry}\uses{lem:physical-invoice,lem:physical-first-rank}\leanok
+The base chart permits carries while each insertion leaves fewer
+than twice the rank budget in live points and every visible deletion
+uses a rank-zero slot. The total work is bounded by the sum of the
+insertion and deletion allowances plus the initial credit.
+At exponent $256$ any $33$ distinct insertions leave one block in
+each of the first two ranks.
+\end{lemma}
+\begin{proof}\leanok
+Follow the promotion schedule and publish every changed block.
+The bound on live points ensures that the affected chains use only
+the two sentinel endpoints of the represented directory. Apply the
+comparison and transfer accounting to this same sequence and
+telescope the credit inequalities. For the example the degree is
+$32$ and the rank budget is $52$.
+\end{proof}
+
+\begin{lemma}[Keeping the physical merger trees through a carry]\label{lem:physical-tree-insert}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Marked.add_covered,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.RootedChart.expand,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Isolated.complete_with,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.forest_burst,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.forest_carry,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.forest_space,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.packed_entry_fresh,DCH.IntervalTree.Maintenance.clock_height,DCH.Parametric.Outer.Catalog.TaggedPhase.preserved}\uses{lem:physical-promotions,lem:physical-fork-history}\leanok
+In the base epoch start with the empty chart and insert a list of
+distinct points shorter than twice its rank budget. Every active slot
+retains its physical tree of mergers after all publications have run.
+The peak is at most the caller's storage plus $C2^j$ records.
+This applies in particular to the carry at $j=256$.
+\end{lemma}
+\begin{proof}\leanok
+Follow each pairwise join through the queue, preserving the two
+child representations when the parent is written. The packed rank
+update keeps the unchanged slot words. Protect the physical block
+image through the subsequent journal, including the first publication
+that creates the directory. For the space estimate, charge the
+exceptional root splits to the final height times the block capacity,
+at most $4j^3$. After replay, the unspent part of the initial
+allowance cancels across the trace. The remaining work is at most a
+constant times $j^4$, which is bounded by a constant times $2^j$.
+\end{proof}
+
+\begin{lemma}[Guarded deletion with a singleton child]\label{lem:physical-tree-erase}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Selected.erase_short,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Selected.expense,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Selected.erase_paid,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Low.prune_paid_as}\uses{lem:physical-tree-insert,lem:physical-two-level}\leanok
+The same deletion routine handles hidden points, visible rank-zero
+points and a visible singleton child of a stored two-level join.
+In the last case require the selected join and its private frame,
+two or more points in the block, fewer than twice the rank budget
+and a directory with the two sentinel endpoints. The call preserves
+the caller's frame and restores a queryable base chart.
+\end{lemma}
+\begin{proof}\leanok
+After fetching the point and reading its visibility, test the rank
+before entering the higher branch. Follow the stored occurrence to
+the child. Perform the replacements and restore owner links. The
+short outgoing chain fits a single report. Pay for the publication
+and final erasure by the base deletion allowance, the change in
+resident credit and an additional linear term in $j$.
+\end{proof}
+
+\begin{lemma}[Physical replacement with a stored right neighbor]\label{lem:physical-memo-history}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Memo.fork_sequence,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Memo.Executes.amortized}\uses{lem:physical-fork-history}\leanok
+Given the two child hulls, execute creation and a sequence of edits
+on either side with caller-supplied packets. Each pivot must be absent
+from the other side and each resulting pair must be disjoint. Write $N$
+for the total initial length, $U$ for the sum of one plus input and
+report lengths per call, and $B$ for the number of skipped entries.
+Work is at most $1726(1+N+U)+320B$. For a sequence satisfying
+the fixed neighbor condition the same execution costs at most $1726(1+N+U)$.
+\end{lemma}
+\begin{proof}\leanok
+Create the parent in $180N+246$ steps and at most $3N+4$ new rows.
+Keep the directory and pass the updated threads and surviving locators
+to the next call. Charge each skipped entry to the measured walk.
+When the calls are screened by one fixed right neighbor on the edited
+side, the first scan establishes the cached information. Its cost is
+covered by a reserve of $320$ per opposite entry.
+\end{proof}
+
+\begin{lemma}[Reporting the edited root in Section 3.2]\label{lem:physical-return-packet}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Upward.roundTrip_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Upward.Journey.bound,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Prepare.Operand.Index.Journey.stable,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Upward.roundPacket_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Upward.Shipment.bound,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Upward.Shipment.locators,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Upward.Shipment.report}\uses{lem:physical-tree-insert,lem:physical-tree-erase,lem:physical-memo-history}\leanok
+Given a represented path to a singleton in a freshly joined tree,
+the packed machine deletes a visible $p$ from the root set $S$,
+restores the ordered chain of $S\setminus\{p\}$, and returns the
+newly visible points in order. Report cells contain the original base
+addresses. For the visited sets $X$, report length $r$ and actual
+work bound $w$, the execution satisfies
+\[
+ w+7000\,\mathrm{remaining}(p,X)+13944r
+ \leq \mathrm{prepaid}(S,X)+296.
+\]
+\end{lemma}
+\begin{proof}\leanok
+Follow both downward links at each join. On return the lower reply
+supplies the packet for the extractor. Translate the loop to packed
+records while fixing old base addresses. Each original point, including
+each hidden point, has a leaf whose two coordinate fields are preserved.
+The last pass copies the reply into distinct cells and returns their
+head in register two. Including sequencing costs $56r+296$ steps and
+$2r$ additional packed rows. The prepaid amount includes activation
+of the previously unused chains.
+\end{proof}
+
+\begin{lemma}[First visible deletion after promotion]\label{lem:physical-first-return}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.first_return,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.first_return_32}\uses{lem:physical-return-packet,lem:physical-promotions}\leanok
+At exponent $256$ start from the empty base chart, insert any $32$
+distinct points, then delete any vertex on their upper chain. Through
+the root return, the program produces the edited chain and an external
+report in order, with readable locators for all surviving points.
+\end{lemma}
+\begin{proof}\leanok
+The first carry creates one block. Its size supplies the bound on
+the path length, and the registry resolves the input point to its
+stored occurrence. Apply the preceding lemma and bound the total
+activation and reply lengths by summing over sets contained in the
+original block. This result ends before journal execution.
+\end{proof}
+
+\begin{lemma}[Two-sided accounting for local replacements]\label{lem:physical-joint-accounts}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Region.Flexible.amortized,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Region.fork_billed,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Region.crossing_fork,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Turn.Full.fork_billed,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Phase.joint_cap,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Phase.Balanced.billed,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Phase.fork_mixed}\uses{lem:physical-memo-history}\leanok
+For a disjoint fork with total input length $N$, consider the native
+program with a saved contact for each direction. Under the mixed
+history condition its creation and updates use at most
+$3831(1+N+U)$ instructions, including the final joint potential.
+Here $U$ sums one plus packet and report lengths for each request.
+This condition includes restrictions on source changes and neighboring
+contacts. The unconditioned estimate still counts skipped entries.
+\end{lemma}
+\begin{proof}\leanok
+On a run boundary charge the scan against the stored contact in the
+edited direction. The boundary condition controls the change on the
+other side. The sum of both potentials is bounded by $650$ times the
+current total input length. Sum the charges over the program trace,
+including the jumps and the construction of the original fork.
+\end{proof}
+
+\begin{lemma}[Preserving paths through both mergers]\label{lem:physical-restore-peer}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Prepare.protection,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Prepare.terminal_leaf,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Prepare.Operand.Index.terminalClosure,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Prepare.Operand.Index.roundTrip_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Upward.Shipment.paths,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Upward.Shipment.other_family,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Upward.Shipment.cover}\uses{lem:physical-return-packet}\leanok
+The path repair restores the complete hierarchy below the changed
+root. Each surviving occurrence has a path to its leaf. Every other
+occupied rank retains its cells, paths and represented descendants.
+\end{lemma}
+\begin{proof}\leanok
+Follow the writes on the descent. Restrict the heap to the previous
+records of the untouched child and the surviving directory entries.
+The active headers, payloads and coordinates give the old child on
+this restriction. At the last level the selected leaf now has an
+empty thread. Reassemble the two mergers using the changed child
+and the unchanged sibling. On the ascent retain the physical links
+for the new occurrences. Other ranks have disjoint sets of points,
+so the preservation argument applies to each of them.
+\end{proof}
+
+\begin{lemma}[From a root packet to journal publication]\label{lem:physical-report-queue}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.first_queue,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.first_queue_32,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Marked.erase_tree,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.first_cycle,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.first_cycle_32}\uses{lem:physical-first-return,lem:physical-restore-peer}\leanok
+After the first carry, a visible deletion through a positive rank
+can run through journal execution and resume with a queryable
+base chart. In particular this holds for $32$ distinct insertions at
+$j=256$, followed by deletion of any vertex on their upper chain.
+\end{lemma}
+\begin{proof}\leanok
+Read the old thread before descent. Write the new occurrence addresses
+to the owner records of the packet. The remaining visible points keep
+their addresses. The output chain determines the publication, which
+precedes retirement of the erased ticket. Track the protected rows
+and the forest through both commands. The count of activated vertices
+and the ordered packet lengths pay for the extra traversals.
+\end{proof}
+
+\begin{lemma}[Successive visible deletions after promotion]\label{lem:physical-promoted-replay}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.peel,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.burst_peel,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.promoted_sequence_32,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.promoted_space}\uses{lem:physical-report-queue,lem:physical-promotions}\leanok
+Start cold at exponent $j\geq256$ and insert $d$ distinct points,
+where $d$ is the degree and $d<2\,\mathrm{rankBudget}(j)$. One may
+now remove any sequence of currently visible points. The final set
+is the original set minus precisely those points. The peak number
+of records is at most the size of the caller's frame plus $C2^j$
+for a constant independent of the exponent and the inputs.
+\end{lemma}
+\begin{proof}\leanok
+The promoted block retains its initial weight even when only one
+point survives. Each call therefore takes the positive-rank arm of the
+same dispatcher. Use the returned heap as the next input. Sum the work
+bounds and the packet lengths, cancelling the intermediate potentials.
+The number of deletions is at most $d$. The available initial credit
+and these costs are bounded by a constant times $j^{11}$, which is
+at most the same constant times $2^j$. Each allocated row costs at
+least one step. This bound concerns the indicated short history.
+\end{proof}
+
+\begin{lemma}[Skipping an unchanged run of contacts]\label{lem:physical-joint-bypass}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Bypass.Balanced.billed,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Bypass.fork_mixed}\uses{lem:physical-joint-accounts}\leanok
+For the larger class of mixed histories admitting the direct
+chord test, the cost including creation and final potential is at
+most $4051(1+N+U)$, with the same definitions of $N$ and $U$.
+\end{lemma}
+\begin{proof}\leanok
+Read the neighboring occurrence and follow the successor in its
+own source. When these two contacts certify the unchanged interval,
+the physical test permits the program to bypass it. Charge the
+newly reported entries and compare the potentials of both directions.
+Where the test does not apply, the history must supply the other
+boundary and source conditions.
+\end{proof}
+
+\begin{lemma}[A single deletion program across ranks]\label{lem:physical-common-erase}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Marked.begin_bottom,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.erase_bottom,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.erase_high,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.erase_visible,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.erase_any}\uses{lem:physical-restore-peer,lem:physical-report-queue,lem:physical-index-cycle}\leanok
+For a represented base chart and a live point, dispatch on visibility
+and on the rank of its owner. Suppose the affected block has fewer
+than twice the rank budget in points when visible. Each outcome leaves
+a queryable index. A visible deletion leaves the complete forest
+ready for further updates.
+\end{lemma}
+\begin{proof}\leanok
+The ticket lookup and the rank test occur in the same program.
+In the positive-rank arm follow the stored occurrence, apply both
+mergers on return, and build the journal. At rank zero the singleton
+can be detached directly. The hidden arm queues only retirement of
+the ticket. In all three cases run the common journal executor.
+Only the first two cases require the physical trees to have removed
+the point immediately.
+\end{proof}
+
+\begin{lemma}[Interleaving promotions and visible deletions]\label{lem:physical-mixed-forest}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.Forest.execute,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.Forest.start,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.Forest.bill_le,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.Forest.space,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.Forest.quartic_length,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.Forest.trace_cost}\uses{lem:physical-common-erase,lem:physical-tree-insert,lem:physical-promoted-replay,lem:physical-tree-weight}\leanok
+Start from the empty base chart at exponent $j\geq256$ and keep
+the live set smaller than twice the rank budget. Permit insertion
+of absent points within the epoch's insertion limit and deletion
+of vertices of the current upper hull, in any order. Every request
+uses the preceding heap. The result represents precisely the final
+live set. For $m$ requests with $j^{10}m\leq2^j$ the peak space is
+$O(2^j)$ plus the caller's frame.
+\end{lemma}
+\begin{proof}\leanok
+A vertex of the whole upper chain is visible in its own block.
+Run the common deletion routine, or the carry routine for insertion.
+Each step down the stored tree halves the historical weight.
+A descent of length $d$ therefore starts at a block of weight $2^d$.
+The total number of insertions bounds this weight by $2^{j+1}$.
+Summing the charges gives at most $Cj^{10}m$. The initial residual
+credit uses another $O(j^4)$, which fits since $j^{32}\leq2^j$.
+The space condition holds in particular when $m^2\leq2^j$.
+\end{proof}
+
+\begin{lemma}[Historical weight along a stored path]\label{lem:physical-tree-weight}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Lift.Balance.uniform,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Lift.Balance.births,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Lift.Balance.initial,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Lift.Balance.advance,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Prepare.Operand.Index.Weighed.weight}\uses{lem:physical-tree-insert,lem:physical-restore-peer}\leanok
+The two children of every physical join have equal historical weight.
+A path of $d$ such joins to a leaf has weight $2^d$ at its root,
+even when the sibling has since been emptied.
+\end{lemma}
+\begin{proof}\leanok
+Induct on the insertion and deletion history to recover the weight
+of each rank. During a promotion, a queue contains $r$ old blocks of
+weight $w$ followed by $s$ new blocks of weight $2w$.
+Since $r+2s$ is a power of two, the first pair always comes from
+one round. A join adds the weights. Deletion leaves them unchanged.
+\end{proof}
+
+\begin{lemma}[Public histories before the second promotion]\label{lem:physical-tree-width}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.Forest.Fits.short,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.Forest.Fits.target,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.Forest.before_second,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.Forest.first_1023}\uses{lem:physical-tree-weight,lem:physical-mixed-forest}\leanok
+Let $g$ be the degree and $h$ the rank budget. If $g<2h$,
+every sequence of fewer than $g^2$ insertions of absent points,
+interleaved with deletions of current upper hull vertices, is
+supported on the base chart. For $j=256$ this allows $1023$
+insertions.
+\end{lemma}
+\begin{proof}\leanok
+Every block weight is a power of $g$ and is at most the insertion
+count. This includes intermediate blocks during a carry. Each
+published chain thus has length at most $g$. Charge each deletion to
+its corresponding insertion to bound the total number of edits.
+\end{proof}
+
+\begin{lemma}[Queries interleaved with updates]\label{lem:physical-session}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.RootedChart.readable,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.RootedChart.read_max,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.RootedChart.read_contact,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.Forest.Session.run,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mixed.Forest.Session.start}\uses{lem:physical-tree-width}\leanok
+Any number of vertical and contact queries can be interleaved with
+the preceding edits. Each query takes $O(j)$ time on the six-field
+store. The contact guarantee applies when the activity interval is
+nonempty. The peak bound is independent of the number of queries.
+\end{lemma}
+\begin{proof}\leanok
+Read the directory and resident heaps in the same state returned
+by the updater. The reserved scratch registers leave the persistent
+bank intact. The vertical query releases its temporary stack, and the
+contact query uses no allocation. Restore the complete representation
+after each answer and induct on the list of requests.
+\end{proof}
+
+\begin{lemma}[Removing previously marked vertices in Section 3.2]\label{lem:physical-recursive-report}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.ArchivedForest.marked_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Cleanup.Fulfilled.archived,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Cleanup.Fulfilled.invoice}\uses{lem:physical-common-erase,lem:physical-return-packet}\leanok
+Given a positive-rank block with postponed deletions and readable
+membership flags, the deletion routine removes the marked points
+exposed by its return. It yields the ordered live report and the
+surviving occurrences, preserving the other trees.
+\end{lemma}
+\begin{proof}\leanok
+Walk the reported interval. A stale card triggers a second physical
+deletion. Resume at the first replacement in its place. Each such
+call reduces the number of outstanding marks. Sum the actual charges
+of the descents and the scan, including the final copy of the live
+report.
+\end{proof}
+
+\begin{lemma}[Amortized removal of marked points]\label{lem:physical-marked-cost}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Stamped.postpone_paid,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Stamped.erase_clean,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.StampedChart.erase_paid}\uses{lem:physical-common-erase,lem:physical-recursive-report,lem:physical-tree-weight,lem:physical-report-queue}\leanok
+The base chart executes a hidden, leaf or positive-rank erasure
+with one program. Assume the current block fits the short publication
+routine and its historical weight is at most $n$.
+In addition to the publication bound, charge
+$58744n(\lfloor\log_2 n\rfloor+1)+344$ per erasure.
+\end{lemma}
+\begin{proof}\leanok
+Reserve this amount for every stale point in an active slot.
+The hidden arm clears the membership field and adds one reserve.
+The leaf arm creates the empty root. The other arm runs the cleanup loop.
+Each recursive removal consumes one reserve, as the change in the
+sum over all slots equals the number of such removals.
+The cost of the live copies follows from the exact count of raw
+replies minus stale entries. Both publication and the secondary
+erasure use the heap returned by the loop.
+\end{proof}
+
+\begin{lemma}[Histories with hidden deletions]\label{lem:physical-marked-history}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.StampedChart.expand_queue,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.StampedChart.restore,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.DeferredEdits.Within.clear,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.DeferredEdits.first_1023,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.DeferredEdits.session}\uses{lem:physical-marked-cost,lem:physical-tree-width,lem:physical-session}\leanok
+At exponent $256$, start with up to $1023$ distinct insertions,
+then delete any subset in any order. Queries can occur throughout.
+More generally, the marked program permits insertion after a run
+of deletions when all points in that run are outside the upper
+closure of the survivors. The affected ranks must fit as above.
+With $m$ edits and $j^{10}m\le 2^j$, peak space is $O(2^j)$
+plus the caller's frame.
+\end{lemma}
+\begin{proof}\leanok
+A stale point lies in the upper closure of its archived block.
+The archive has the same upper vertices as the live projection,
+so the point also lies in the upper closure of the live set.
+Thus the stated test on the history guarantees that no mark remains.
+The physical tree can then serve as the current tree with no heap
+changes. Induct on the edit and query list, reserving scratch
+space for just one query. The count bound at $256$ keeps every
+promotion below the second carry.
+\end{proof}
+
+\begin{lemma}[Two saved contacts in the physical merger]\label{lem:physical-stride}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Stride.fork_mixed,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Stride.fork_journey}\uses{lem:physical-memo-history,lem:physical-joint-bypass}\leanok
+Start with two threaded source hulls of total length $N$.
+For legal disjoint packets satisfying the stride conditions,
+creation, all edits and the final credit together cost at most
+$3398(1+N+\sum_i(1+|L_i|+|R_i|))$.
+For pure deletions with a same-side right guard, its abscissa
+may stay fixed or advance independently on each side.
+\end{lemma}
+\begin{proof}\leanok
+Start both contacts empty. Store the reciprocal contact when
+finishing a splice. At a later edit on the same side, resume
+from the saved contact and pay for the remaining walk by the
+change in the two credits. The physical execution accounts for
+all inserted cells and releases two cells per edit.
+\end{proof}
+
+\begin{lemma}[Publishing without a page split]\label{lem:physical-fitting-command}
+\lean{DCH.Primal.Physical.ChartIndex.Buckets.Renew.JournalAdapter.InPlace.command_runs}\uses{lem:physical-report-queue}\leanok
+For an indexed publication with the degree in its designated
+register and room for the missing keys in their bottom pages,
+the fetched command runs to completion. It returns the updated
+index, next command pointer and unchanged degree register.
+\end{lemma}
+\begin{proof}\leanok
+Follow the command's retirement and report lists. Descend to
+each affected bottom page, perform its local change and update
+the ancestors. Add the fetch and dispatch costs to the per-pair
+costs and preserve the common frame between consecutive pairs.
+\end{proof}
+
+\begin{lemma}[Insertion while deletions are pending]\label{lem:physical-pending-insert}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.StampedChart.expand_archived,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.DeferredEdits.insert_paid,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.DeferredEdits.session_1023,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Revived.read_max,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Revived.read_contact}\uses{lem:physical-marked-history}\leanok
+At exponent $256$ the bound of $1023$ insertions also holds
+for interleaved edits and queries. An inserted coordinate must be
+absent from the live set and from the remaining candidates for
+postponement. Queries are also correct if any subset of the actual
+pending points is logically restored.
+\end{lemma}
+\begin{proof}\leanok
+After each deletion, retain as candidates only those deleted points
+in the upper closure of the survivors. This contains all actual marks.
+On insertion, pass the old marks through each carry and use the
+unchanged number of pending points in the credit inequality.
+For logical restoration, inclusion in the upper closure preserves
+both the directional maximum and the activity interval.
+\end{proof}
+
+\begin{lemma}[Status of a pending point]\label{lem:physical-pending-lookup}
+\lean{DCH.Parametric.Outer.Catalog.TicketTree.Flags.initial,DCH.Parametric.Outer.Catalog.TicketTree.Flags.get_runs,DCH.Parametric.Outer.Catalog.TicketTree.Flags.set_runs}\uses{lem:physical-pending-insert}\leanok
+A physical ticket dictionary distinguishes unmarked points,
+pending deletions and logically restored points. With at most
+$2^{j+1}$ prior searches, a lookup takes $O(j+1)$ steps and
+allocates at most two rows. A subsequent status change takes at
+most four steps without allocation.
+\end{lemma}
+\begin{proof}\leanok
+Compare the old ticket count with the new one after the search.
+Uniqueness implies that equality means a hit. Read the saved
+word on a hit and clear it on a miss. Keep the pointer for a
+write to the owner field, which leaves the search index intact.
+\end{proof}
+
+\begin{lemma}[Reversing the search direction]\label{lem:physical-reverse-guard}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Back.fork_course}\uses{lem:physical-stride}\leanok
+Under the two-direction course conditions and legal disjoint
+packets, creation, replacement and final credit cost at most
+$4655(1+N+\sum_i(1+|L_i|+|R_i|))$. The right guard may move
+left, subject to the course conditions.
+\end{lemma}
+\begin{proof}\leanok
+Compare the guard with the retained key. On a leftward jump,
+walk to predecessors from the saved contact. Apply the corresponding
+directional charge at each step and telescope the two accounts.
+\end{proof}
+
+\begin{lemma}[A recorded cleanup on deletion]\label{lem:physical-logged-delete}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Stamped.erase_logged,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.StampedChart.logged_paid,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.inspectTime_bound}\uses{lem:physical-marked-cost}\leanok
+After a physical deletion, the status distinguishes a new
+postponement from an ordinary return. In the latter case the
+returned list enumerates exactly the old pending set minus the
+new one, without repetitions.
+\end{lemma}
+\begin{proof}\leanok
+Record each stale coordinate just before descending into its
+subtree. Carry the list head through publication and the final
+return. The recorded sequence of removals gives the set difference
+by induction. Each descent already has its own credit.
+\end{proof}
+
+\begin{lemma}[Reinserting restored points]\label{lem:physical-log-replay}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Restoration.snapshot_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Restoration.pop_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Restoration.drain_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Restoration.replay_runs}\uses{lem:physical-logged-delete,lem:physical-pending-lookup}\leanok
+A log of length $m$ can be copied, searched and discharged on
+the shared heap. The temporary stack uses $m$ rows and is fully
+released. Physical insertion occurs exactly for entries marked
+as logically restored.
+\end{lemma}
+\begin{proof}\leanok
+The copy loop takes $18m+1$ steps before setup and return.
+Pop an entry into the input registers and release the row in ten
+steps. Search for the ticket and clear its flag. Spend the reserved
+insertion charge only on a restored point. The remaining stack
+stays outside the modified heap.
+\end{proof}
+
+\begin{lemma}[Legal edits including arbitrary reinsertion]\label{lem:physical-restored-edits}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Restoration.Ready.insert,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Restoration.Ready.erase,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Restoration.execute,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Restoration.from_empty,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Restoration.before_second}\uses{lem:physical-log-replay,lem:physical-pending-insert}\leanok
+At exponent $256$, a six-field chart starting with nil registers
+and an empty heap accepts up to $1023$ insertions with arbitrary
+legal deletions, reinsertions and interleaved queries. More generally
+the result holds below the second carry when the degree is less
+than twice the rank budget.
+\end{lemma}
+\begin{proof}\leanok
+Represent the logical set by the chart's live set together with
+the restored subset of its pending points. A second deletion
+of a restored point clears its restoration flag. An ordinary
+deletion runs cleanup and replay before the next request.
+The physical insertion count plus the number still awaiting
+reinsertion never exceeds the number of user insertions.
+\end{proof}
+
+\begin{lemma}[First bootstrap charges on the supported histories]\label{lem:physical-first-charges}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Restoration.session,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Restoration.delete_bound,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Restoration.tariff_bound}\uses{lem:physical-restored-edits}\leanok
+For these histories the common credit inequality charges $O(j)$
+for an insertion and $O((j^4\log(j^4))^2+j)=O(j^9)$
+for a deletion. Queries cost $O(j)$ each. Peak space is $O(2^j)$
+plus the caller's frame.
+\end{lemma}
+\begin{proof}\leanok
+Assign each logically restored point one insertion charge.
+Each pending point reserves the time to copy its log entry,
+look up the flag and release the copy. Keep the squared secondary
+cost separate in the deletion bill. The remaining polynomial
+has degree at most five. Bound peak space by the initial
+allocation plus total edit work and one query path.
+\end{proof}
+
+\begin{lemma}[Retiring the supporting guard]\label{lem:physical-handoff-guard}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Handoff.fork_mixed,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Boundary.paid,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Boundary.endpoints}\uses{lem:physical-reverse-guard}\leanok
+The physical merger also covers paths with a retiring support
+under the handoff conditions, with charge $5769$ per unit. At an
+opposite or missing right guard, if no vertex from the edited side
+is reported, the boundary visit has no residual scan charge.
+\end{lemma}
+\begin{proof}\leanok
+Save the exposed neighbor and the opposite contact, test the
+newly spliced packet for a replacement support and refresh the
+reciprocal contact. Telescope the accounts on both sides.
+\end{proof}
+
+\begin{lemma}[Returning from a fitting journal]\label{lem:physical-fit-restart}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mutable.Pending.finish_runs}\uses{lem:physical-fitting-command}\leanok
+A journal satisfying the fitting plan runs through publication,
+erasure and resume on one heap. The result is stored with a
+reusable endpoint editor.
+\end{lemma}
+\begin{proof}\leanok
+Apply the command bound successively, retaining the directory
+and the outside rows. Restore the primary registers after the
+last command and combine the potential inequalities.
+\end{proof}
+
+\begin{lemma}[The extractor's new merger in Section 3.2]\label{lem:physical-shared-labels}
+\lean{DCH.JoinDelete.Physical.ExtractorGate.native_create,DCH.JoinDelete.Physical.ExtractorGate.RebuildSite.installed,DCH.JoinDelete.Physical.ExtractorGate.Paper.check,DCH.JoinDelete.Physical.ExtractorGate.Paper.physically_read}\uses{lem:physical-return-packet}\leanok
+At a proper extractor site, assume the forest opens the two
+child records and supports the paid recursive deletion in the smaller
+subtree. Both outcomes of the density check preserve the caller's
+report. Rebuilding yields a new public cache. The handle of each visible
+vertex resolves to its directory and its actual coordinate pair.
+\end{lemma}
+\begin{proof}\leanok
+Run creation on the two new hulls. Its evaluation uses at most
+$112N+94$ steps and at most $2N+3$ rows above the entry heap,
+where $N$ is the sum of the lengths. Retain the total peak in the
+caller and charge bases, input cells and additional rows locally.
+Extend the correspondence between the two finite sets of visible
+addresses to a permutation. The initial potential reserves the first
+construction of the certificate structure. Apply the extractor
+accounting to the resulting call.
+\end{proof}
+
+\begin{lemma}[Creation and the first native replacement]\label{lem:physical-shared-edit}
+\lean{DCH.JoinDelete.Physical.ExtractorGate.Paper.public_spec,DCH.JoinDelete.Physical.ExtractorGate.Paper.rename,DCH.JoinDelete.Physical.ExtractorGate.Paper.native_create,DCH.JoinDelete.Physical.ExtractorGate.Paper.mixed,DCH.JoinDelete.Physical.ExtractorGate.Paper.create_replace}\uses{lem:physical-shared-labels,lem:physical-joint-accounts}\leanok
+Use a ten-register merger with nine fields per row. Let the edited
+vertex be absent from the other input and let the resulting chains
+be disjoint. The output can alternate arbitrarily between sources.
+Creation followed by replacement on either side, with packet
+length $k$ and report length $r$, costs $O(1+N+k+r)$ including
+the final potential. The peak above the starting heap is at most
+$3(N+k)+3$ rows.
+\end{lemma}
+\begin{proof}\leanok
+Thread the two sources and initialize the incoming bridge links.
+The waiting packet uses separate list cells and may share point bases.
+The cost of the tangent search, splice and publication is at most
+$457+37k+351r+300s$, where $s$ counts skipped entries.
+Bound $s$ by $N+k$ and draw on the $300(1+N)$ reserve established
+at creation. The uniqueness of visible slots lets us use the freshly
+allocated names while fixing all surviving locators. The return
+packet and the resident cache agree on these names.
+\end{proof}
+
+\begin{lemma}[Deleting exposed source maxima]\label{lem:physical-endpoint-sequence}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.RimDelete.fork_maxima}\uses{lem:physical-handoff-guard}\leanok
+For disjoint sources of total length $N$, creation and a sequence
+of deletions of exposed source maxima cost at most $6416N+257$.
+Either input can be selected at each call. The peak above the initial
+heap is at most $4N+4$ rows.
+\end{lemma}
+\begin{proof}\leanok
+Use the opposite public neighbors or the end of the chain as
+guards. The stored marker ends the reverse search. Count probes
+against reported vertices and sum the exact changes in visible size.
+\end{proof}
+
+\begin{lemma}[A physical rebuild from the live roster]\label{lem:physical-arena-replay}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Restoration.Tracked.Ready.harvest,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Restoration.Tracked.Rebuild.program_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Restoration.Tracked.Rebuild.cost_bound}\uses{lem:physical-restored-edits}\leanok
+Given a tracked chart with $n$ status entries and $\ell$ live
+points, choose $j'\ge 256$ with sufficient room for the live points.
+Rebuilding costs $O(1+n+(j')^4+(j'+1)\ell)$ amortized. The new
+chart represents the same live set with no pending deletions.
+\end{lemma}
+\begin{proof}\leanok
+Read the roster and include all restored points. Reinsert these
+distinct points in an empty chart and sweep the old region.
+The postcondition accounts for the retained rows and reserves the
+work of their eventual removal.
+\end{proof}
+
+\begin{lemma}[Insertion through a reusable editor]\label{lem:physical-reuse-editor}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mutable.Reusable.insert_point}\uses{lem:physical-fit-restart}\leanok
+At any hierarchy height, a fresh insertion that fits and causes
+no page split takes $O(j+1)$ amortized steps. The same entry point
+also handles the empty hierarchy.
+\end{lemma}
+\begin{proof}\leanok
+Test the root. Build the first page on a cold start or process the
+carry and emitted journal on the stored editor. Both branches restore
+the point directory and preserve the caller's frame.
+\end{proof}
+
+\begin{lemma}[Removing a point after CheckExtractor]\label{lem:physical-first-ascent}
+\lean{DCH.JoinDelete.Physical.ExtractorGate.Paper.Refresh.run,DCH.JoinDelete.Physical.ExtractorGate.Paper.Refresh.check,DCH.JoinDelete.Physical.ExtractorGate.Paper.Refresh.Placed.child,DCH.JoinDelete.Physical.ExtractorGate.Paper.Refresh.descend,DCH.JoinDelete.Physical.ExtractorGate.Paper.Refresh.first_from_rebuild}\uses{lem:physical-shared-edit}\leanok
+At a successful rebuild in Section 3.2, assume the site, the
+recursive routine for moving the promoted points, and its space
+allowance. A subsequent first deletion of any visible point starts
+at the public base. Its first visit to the parent takes at most
+$C(1+r)$ amortized steps including the leaf removal. The peak is at
+most three additional rows per point stored in this subtree.
+\end{lemma}
+\begin{proof}\leanok
+Every visible point is in the extracted leaf. Read the leaf index
+and the parent occurrence, select the input using the handle and
+read the owner from the leaf. Splice out the point, follow the
+return link, clear the downward pointer and release the occurrence.
+Apply the funded replacement to the empty packet. Its output
+is the ordered difference of the two subtree chains. This is the
+report before the recursive processing of deleted points.
+\end{proof}
+
+\begin{lemma}[Replacement inside fixed supporting intervals]\label{lem:physical-protected-chords}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Shield.create_runs,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Shield.fork_intervals}\uses{lem:physical-handoff-guard}\leanok
+Let the inputs be disjoint and let the requested pivots lie inside
+fixed intervals satisfying the initial supporting chord conditions.
+For legal packets of total length $k$ the initialization and all edits
+cost at most $6842N+913+7145k$.
+\end{lemma}
+\begin{proof}\leanok
+Compute both initial contacts by walking the public chains.
+The endpoints of each protected interval survive every edit. The
+supporting tests bound repeated searches within the intervals.
+Sum the resulting work using the change in visible size.
+\end{proof}
+
+\begin{lemma}[Editing beside a changing caller heap]\label{lem:physical-local-arena}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Restoration.LocalArena.Model.modify,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Restoration.LocalArena.Model.vertical,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Restoration.LocalArena.Model.contact}\uses{lem:physical-arena-replay}\leanok
+The local program for a tracked chart works beside any disjoint
+caller heap. An edit requires both the count and epoch limits.
+Queries restore the same chart and the entire caller heap.
+\end{lemma}
+\begin{proof}\leanok
+Maintain the allocation list in the reserved fields. Translate
+each edit to the wider rows and protect the temporary query space
+until the answer is in registers. Restore the disjoint union.
+\end{proof}
+
+\begin{lemma}[Space for a shallow publication directory]\label{lem:physical-shallow-space}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mutable.calls_from_empty,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mutable.session_space}\uses{lem:physical-reuse-editor}\leanok
+Start from empty with exponent $j\ge256$. Assume the input
+conditions for the primary blocks and a final directory of height
+at most one. For $m$ edits with $j^{10}m\le 2^j$, arbitrary interleaved
+queries and edits use $O(2^j)$ additional rows.
+\end{lemma}
+\begin{proof}\leanok
+Use the final directory to bound the earlier states of replay.
+Compose the physical calls and use the epoch allowance to bound
+the edit charges and the query workspace.
+\end{proof}
+
+\begin{lemma}[Installing the reported interval]\label{lem:physical-published-first}
+\lean{DCH.JoinDelete.Physical.ExtractorGate.Paper.Refresh.counted_descent,DCH.JoinDelete.Physical.ExtractorGate.Paper.Refresh.raw_runs,DCH.JoinDelete.Physical.ExtractorGate.Paper.Refresh.republish,DCH.JoinDelete.Physical.ExtractorGate.Paper.Refresh.Origin.at_point}\uses{lem:physical-first-ascent}\leanok
+Assume the lower tree retains its base records, deletion flags and
+locator stacks. Starting at the public base, the first deletion after
+rebuilding updates the extracted leaf count, installs the reported
+vertices in order and retains the represented merger in the same heap.
+Its peak above the entry heap is at most three rows per stored point.
+\end{lemma}
+\begin{proof}\leanok
+Read the leaf and level occurrences. Decrement the leaf length and
+splice the occurrence, then return to the parent and execute Replace.
+Separate the caller's rows from both source threads and the public
+handles. Publication can modify only those caller rows and the returned
+packet. The shared coordinates survive, so the two bridge fields,
+neighbor links and point index again represent the updated merger.
+\end{proof}
+
+\begin{lemma}[Checking the next deletion at an extractor]\label{lem:physical-next-density}
+\lean{DCH.JoinDelete.Physical.ExtractorGate.Paper.Refresh.scan_living,DCH.JoinDelete.Physical.ExtractorGate.Paper.Refresh.finish_living,DCH.JoinDelete.Physical.ExtractorGate.Paper.Refresh.Origin.flushed,DCH.JoinDelete.Physical.ExtractorGate.Paper.Refresh.next_check}\uses{lem:physical-published-first}\leanok
+Assume a rebuild site with its recursive child, space allowance and
+child headers. Choose any exposed point after the rebuild. If all $r$
+reported points are live, the next deletion reaches the density decision
+in amortized time $O(1+r)$ with at most four extra rows per stored point.
+The keep branch gives a checked deletion. The other branch takes
+the cost and space of the invoked rebuild into account.
+\end{lemma}
+\begin{proof}\leanok
+Store the right guard and retired occurrence. Inspect each reported
+base once. The live flags exclude the recursive branch of the scan.
+Returning a packet to a parent allocates exactly $r$ cells. The two
+child pointers and the sibling count survive. Compare twice the
+current hull length with the sibling hull length plus three times the
+remaining leaf length. Compose the branch with its actual continuation.
+\end{proof}
+
+\begin{lemma}[Arbitrary packets on horizontally separated inputs]\label{lem:physical-separated-edits}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Forward.Apart.edits,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Forward.fork_sequence,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Forward.fork_separated}\uses{lem:physical-handoff-guard}\leanok
+For two horizontally separated threaded hulls of total length $N$,
+let $k$ be the total number of packet points in a legal physical
+history. Creation and the edits cost at most $1800N+204+2007k$ and
+use at most $4N+4+3k$ additional rows.
+\end{lemma}
+\begin{proof}\leanok
+A legal replacement keeps each side within its old horizontal
+range. Thus the reported interval and its right guard can switch
+source at most once. Choose the direction from the old neighbors,
+charge the walk and update the mixed edge. Sum the resulting work
+bound and account for the initial threads.
+\end{proof}
+
+\begin{lemma}[Translating the releasing program to chart rows]\label{lem:physical-companion-code}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Lift.Companion.packed_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Wire.Mounted.on_chart}\uses{lem:physical-first-ascent}\leanok
+From a valid packed chart, a nine-field routine with time $t$ has
+a six-field execution taking at most $13244t+2814$ steps and at most
+$88t+20$ additional rows. In particular this applies to the extractor
+on a staged chart with the recursive child routine.
+\end{lemma}
+\begin{proof}\leanok
+Pair each record with a companion and use the additional fields to
+remember the rows reached during execution. Preserve the caller frame
+and the old names. Translate release, then traverse the touched rows to
+recover the representation and the output registers.
+\end{proof}
+
+\begin{lemma}[Space through the first directory split]\label{lem:physical-split-space}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mutable.SplitSession.session_space}\uses{lem:physical-shallow-space}\leanok
+Under the same cold start, input and epoch bounds, the space bound
+also holds when the final publication directory has height two
+and at most two entries at its root.
+\end{lemma}
+\begin{proof}\leanok
+Bound earlier root sizes by replay. Use the one split allowance in
+the work bound, then bound the temporary allocations of each call
+by the epoch space allowance.
+\end{proof}
+
+\begin{lemma}[A complete rebuild with two leaf children]\label{lem:physical-promote-leaf}
+\lean{DCH.JoinDelete.Physical.ExtractorGate.Paper.Refresh.Promote.run,DCH.JoinDelete.Physical.ExtractorGate.Paper.Refresh.Promote.full,DCH.JoinDelete.Physical.ExtractorGate.Paper.Refresh.Promote.batch,DCH.JoinDelete.Physical.ExtractorGate.Paper.Refresh.Promote.Entry.site,DCH.JoinDelete.Physical.ExtractorGate.Paper.Refresh.Promote.Entry.invoke,DCH.JoinDelete.Physical.ExtractorGate.Paper.Refresh.Promote.Entry.checked,DCH.JoinDelete.Physical.ExtractorGate.Paper.Refresh.Promote.Entry.empty}\uses{lem:physical-next-density}\leanok
+For a leaf and an extractor leaf with a separated caller frame and
+single saved slots, the lower child routine executes all $k$ promotions.
+The rebuild uses at most $9k+3$ additional cells. If the previously hidden
+lower points are live, the next visible deletion runs through the keep
+branch. For an initially empty extractor and nonempty lower leaf the
+liveness condition is automatic.
+\end{lemma}
+\begin{proof}\leanok
+Splice a promoted point from the lower leaf, decrement its length and
+release its shell. The frame is preserved after every splice. The loop costs
+at most $79k+9$ instructions. If $V$ is the old visible set and $T$
+the unpromoted part, the failed density test implies $|T|<|V|$.
+After deleting $p$, the remaining leaf of size $|V|-1$ therefore suffices
+for the keep test. Every newly reported lower point was hidden. For
+an empty extractor there were no such points.
+\end{proof}
+
+\begin{lemma}[Both certificate books on the caller's native session]\label{lem:physical-route-port}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Invoked.correct,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Concrete.correct,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.requestTime_covers,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.requestPeak_covers,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.finite}\uses{lem:physical-shared-edit,lem:physical-fork-history}\leanok
+With disjoint inputs, edits on either side may have arbitrarily many
+source alternations and overlapping horizontal spans. A single finite
+projection contains the two books, both sets of links, all splices and
+all deliveries for a given legal history with packets in the caller frame.
+\end{lemma}
+\begin{proof}\leanok
+Read the external slot and packet, look up the book handle, then run
+the two certificate phases. Update the links for the replacement and
+the reverse links of published addresses. Feed those addresses to the
+bridge writer and deliver the repaired interval. Intersect the sets of
+valid projections along the history to preserve both endpoint potentials
+and all the intermediate links.
+\end{proof}
+
+\begin{lemma}[A common public and physical execution of Replace]\label{lem:physical-routed-public}
+\lean{DCH.JoinDelete.Physical.ExtractorGate.Routed.spec,DCH.JoinDelete.Physical.ExtractorGate.Routed.issued,DCH.JoinDelete.Physical.ExtractorGate.Routed.ordered,DCH.JoinDelete.Physical.ExtractorGate.Routed.decoded,DCH.JoinDelete.Physical.ExtractorGate.Routed.packet,DCH.JoinDelete.Physical.ExtractorGate.Routed.replace,DCH.JoinDelete.Physical.ExtractorGate.Routed.create,DCH.JoinDelete.Physical.ExtractorGate.Routed.linked,DCH.JoinDelete.Physical.ExtractorGate.Routed.Series.account,DCH.JoinDelete.Physical.ExtractorGate.Routed.Series.size,DCH.JoinDelete.Physical.ExtractorGate.Routed.run}\uses{lem:physical-route-port}\leanok
+The manager with public locators satisfies the full merger interface.
+On the disjoint native sessions above, creation and every replacement
+in the history realize that interface with their actual addresses.
+If $B$ is the two-book rate, a call with $k$ replacement points and $r$
+returned locators pays at most $(B+240)(1+k+r)$ including the change
+in potential. The public space bound uses $7B+500$.
+\end{lemma}
+\begin{proof}\leanok
+Use a permutation to state how a book name denotes a public address.
+The pointer fields implement this correspondence. Uniqueness of a
+visible book slot and preservation of its row give the required equality
+on surviving names. Read each returned address both in the public table
+and on the resulting heap. Add the charges for the channel and the
+native routine to the very same manager call. Sum the returned clocks
+and the lengths of their actual reports.
+\end{proof}
+
+\begin{lemma}[Reduction with the two resident books]\label{lem:physical-routed-hull}
+\lean{DCH.Kinetic.routedHeap,DCH.Parametric.routedHull,DCH.fullyDynamicHull_of_routed_controller}\uses{lem:physical-routed-public}\leanok
+The kinetic and hull reductions hold for this costed interface.
+A primary implementation and journal actions for the same controller
+would give the pointer-machine hull theorem.
+\end{lemma}
+\begin{proof}\leanok
+Apply the kinetic and chart reductions with the public merger
+specification. The instruction-level conclusion additionally uses
+the controller editor, epoch growth and physical assembly.
+\end{proof}
+
+\begin{lemma}[Two successive calls on the packed chart]\label{lem:physical-companion-two}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Wire.Mounted.together}\uses{lem:physical-companion-code,lem:physical-next-density}\leanok
+Given a mounted chart, a recursive child and the lower tree invariant,
+a rebuild and the next inspection with live reports use the same packed
+six-field chart.
+\end{lemma}
+\begin{proof}\leanok
+Keep the touched companion rows through the first return. Start
+the second call at the selected point base, then close the touched
+rows once. Compose the bounds with the potential of the arriving
+and departing caches.
+\end{proof}
+
+\begin{lemma}[Walking all ancestors after insertion]\label{lem:physical-cascade}
+\lean{DCH.Primal.Physical.ChartIndex.Buckets.Seek.Up.Flat.Rise.ChildEdit.Ancestor.Cascade.execute_runs,DCH.Primal.Physical.ChartIndex.Buckets.Seek.Up.Flat.Rise.ChildEdit.Ancestor.Cascade.budget_eq,DCH.Primal.Physical.ChartIndex.Buckets.Seek.Up.Flat.Rise.ChildEdit.Ancestor.Cascade.room_eq}\uses{lem:physical-split-space}\leanok
+On a stored directory and framed archive, the endpoint program can
+return an existing key or process the insertion path through all
+ancestors, with a receipt for the changes. Peak space above entry
+is at most $60035$ times the key budget plus $41312$ rows.
+\end{lemma}
+\begin{proof}\leanok
+Remember the path during the search. On return propagate the
+separator and child split through each parent, consuming its saved
+frame. Process a root split if required and sum the instruction
+allowances. The receipt describes the changes for later relocation.
+\end{proof}
+
+\begin{lemma}[Two mergers fed by a leaf]\label{lem:physical-wired}
+\lean{DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.startPair,DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.Initialized.wire,DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.Attached.links,DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.wireLeaf}\uses{lem:physical-routed-public,lem:physical-promote-leaf}\leanok
+Two successive ordinary joins use the child's output directly. For
+$n$ slots in the first two inputs and $v$ in the third, creation and
+the initial potential cost at most
+$(\operatorname{birthRate}+64)(1+n+v)$. The additional peak, including
+both managers, is at most $(\operatorname{startCap}+4)(1+n+v)$.
+\end{lemma}
+\begin{proof}\leanok
+Store the third root in a saved register across the first creation.
+Read the lower header from the upper header, then walk both output
+chains. The two walks cost at most $32(a+b)+53$ instructions for
+$a$ and $b$ published entries, without allocation. The old stack of
+each point is extended in increasing order of height.
+\end{proof}
+
+\begin{lemma}[Deletion by base pointer through two mergers]\label{lem:physical-wired-delete}
+\lean{DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.fetchSlots_runs,DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.Wired.lookup,DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.Descent.remove,DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.Removed.paid,DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.Wired.remove}\uses{lem:physical-wired}\leanok
+Let a leaf point be visible at the top of the two ordinary joins.
+From its base pointer with the correct leaf field, the two replacements
+return the ordered difference of the final and initial upper chains.
+Both sets of surviving handles are preserved. Including the lookup and
+leaf removal, work plus the potential change is at most
+$(3r+56)(1+k)$ for the revised merger rate $r$ and final report length
+$k$. The traversal certificate applies when both reports are live.
+\end{lemma}
+\begin{proof}\leanok
+Read the leaf and the two slots, remove the leaf cell, and prepare
+the lower call in at most $50$ instructions. Save the upper slot while
+replacing below. Forward the returned head in three instructions.
+In addition to both merger potentials, retain $2r$ per hidden lower
+input. The decrease pays for each intermediate report entry both
+when it is returned and when the upper merger consumes it.
+\end{proof}
+
+\begin{lemma}[Physical links to an encoded merger]\label{lem:physical-host}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.launch_runs,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.operation_runs}\uses{lem:physical-route-port}\leanok
+For disjoint inputs and a stored encoded source with matching
+backward links, initializing address associations takes at most
+$16n+90$ instructions for $n$ source entries. Given the routine for
+the underlying certificate edit, the public instruction program
+implements the specialized replacement on either side.
+\end{lemma}
+\begin{proof}\leanok
+Walk both source chains in tandem with their encoded copies,
+recording the associations without allocating. Route a disappearing
+pivot to the certificate routine. Restore the physical links and
+report by following the new associations. A retained pivot can
+return directly.
+\end{proof}
+
+\begin{lemma}[Rebuild and delete again in convex position]\label{lem:physical-companion-flat}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Wire.Mounted.Flat.joined_runs}\uses{lem:physical-companion-two}\leanok
+Start with a represented balanced pair and a ready deletion
+frame. If the nonempty survivor set consists of upper vertices, a
+physical deletion, rebuild and subsequent visible deletion can use
+the same chart layout.
+\end{lemma}
+\begin{proof}\leanok
+The joined pair supplies the empty extractor. Recover the owner
+from the represented leaves and perform the first deletion. With
+every remaining point exposed, the extractor after rebuilding
+contains the complete survivor set. The next deletion can start
+from any of those points.
+\end{proof}
+
+\begin{lemma}[Dispatch and register the insertion]\label{lem:physical-cascade-entry}
+\lean{DCH.Primal.Physical.ChartIndex.Buckets.Seek.Up.Flat.Rise.ChildEdit.Ancestor.Cascade.Entry.execute_runs,DCH.Primal.Physical.ChartIndex.Buckets.Seek.Up.Flat.Rise.ChildEdit.Ancestor.Cascade.Entry.budget_eq,DCH.Primal.Physical.ChartIndex.Buckets.Seek.Up.Flat.Rise.ChildEdit.Ancestor.Cascade.Entry.room_eq}\uses{lem:physical-cascade}\leanok
+Given a stored endpoint tree and the stable framed registry,
+the entry program covers an exact hit, a fitting repair and upward
+splits. Peak space above entry is at most $60102$ times the key
+budget plus $41412$ rows.
+\end{lemma}
+\begin{proof}\leanok
+Inspect the search result and the bottom arity. In the split
+case register fresh siblings during the return path. Use the old
+archive and the saved frames to separate the new rows from the
+other endpoints. Sum the register and repair costs.
+\end{proof}
+
+\begin{lemma}[Publish both reports and return the same interface]\label{lem:physical-wired-again}
+\lean{DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.Wired.activate,DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.Active.run,DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.Exited.result}\uses{lem:physical-wired-delete}\leanok
+For a leaf with stored owners and locator stacks, a deletion
+visible at the root of a two-merger path returns the new vertices
+in order and preserves surviving locators in both mergers. The
+result can serve as input to the next such deletion. Counting
+publication, the amortized cost is at most $(3r+114)(1+k)$ for
+merger rate $r$ and final report length $k$.
+\end{lemma}
+\begin{proof}\leanok
+Save the lower report head before forwarding that report, then
+walk both reports to install the new stack entries. Reserve another
+$32$ instructions per hidden input of the lower merger. Visibility
+of an old hidden input releases this credit to pay for its stack
+entry. Reattach the unaffected owners and read the final report
+through the updated heap.
+\end{proof}
+
+\begin{lemma}[Entry through the source splice]\label{lem:physical-host-entry}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.enter_runs,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.specialized}\uses{lem:physical-host}\leanok
+For the specialized encoding of two disjoint chains, a legal edit
+on either side that removes the pivot reaches the certificate repair
+entry in $O(1+m)$ steps, with at most $5m+4$ additional rows for
+replacement length $m$. The constant may depend on the encoding.
+\end{lemma}
+\begin{proof}\leanok
+Use the saved source links to locate the pivot, copy the packet
+into the private representation, splice the replacement, retire
+the old entries and reserve the rooms needed for repair. The
+branch test for a surviving pivot is false.
+\end{proof}
+
+\begin{lemma}[A balanced join through extractor creation and deletion]\label{lem:physical-companion-create}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Wire.Mounted.Flat.create_delete}\uses{lem:physical-companion-flat}\leanok
+For two disjoint represented inputs with a balanced join in upper
+convex position, a physical program builds the extractor and
+supports a subsequent deletion from any exposed point.
+\end{lemma}
+\begin{proof}\leanok
+Run the join and extractor check in the same ready frame. Charge
+the resulting representation and the subsequent deletion to the
+combined size, keeping the frame and arena intact.
+\end{proof}
+
+\begin{lemma}[Extract the old upper chain]\label{lem:physical-peel}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Peeling.extract_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Peeling.Split.invoice,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Peeling.Split.other,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Peeling.Split.balance}\uses{lem:physical-companion-create}\leanok
+At a represented joined node, the physical sweep returns a
+separate chain of the original upper vertices and a represented
+family on the remaining set. Disjoint families are preserved.
+\end{lemma}
+\begin{proof}\leanok
+Copy the original upper chain before deleting any point.
+Walk this copy once and issue each deletion at the stored root.
+Successive reports can expose additional points. Keeping the
+original order on the copy leaves all such points in the family.
+Sum the deletion invoices and the reserve for further work.
+\end{proof}
+
+\begin{lemma}[Pay for repeated directory splits]\label{lem:physical-split-reserve}
+\lean{DCH.IntervalTree.Maintenance.SplitCredit.charge,DCH.IntervalTree.Maintenance.SplitCredit.sufficient,DCH.IntervalTree.Maintenance.SplitCredit.paid,DCH.IntervalTree.Maintenance.SplitCredit.balance_real}\uses{lem:physical-cascade-entry}\leanok
+For any allowed endpoint history the remaining split credit is
+nonnegative. Adding a batch costs, including the credit change,
+at most $65537(14h+2)$ split units per key for chunk size $h$.
+The credit can be computed on the symbolic tree independently
+of the perturbation.
+\end{lemma}
+\begin{proof}\leanok
+Subtract the reserve consumed by the cached tree and its height
+from the initial budget plus a fixed deposit per key. The local
+split bound telescopes over each insertion. Bound height by the
+logarithm of the history length and charge the increase of the
+number of keys only once. Compare tree shapes to transport the
+result to each realization.
+\end{proof}
+
+\begin{lemma}[Mixed sessions without a directory height restriction]\label{lem:physical-cascade-session}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mutable.Pending.cascade_finish,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mutable.MarkedEditor.cascade_insert,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mutable.MarkedEditor.cascade_remove,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mutable.Input.cascade_enabled,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mutable.SplitSession.cascade_from_empty,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Terminal.Mutable.SplitSession.cascade_space}\uses{lem:physical-split-reserve,lem:physical-split-space}\leanok
+Assume the physical split restores the directory layout.
+On the base heap, a session satisfying the input conditions on
+deletion size and delayed reinsertion has a constant multiple of
+the journal bill plus $O(j^4)$ initialization cost. If the number
+of edits $m$ satisfies $j^{10}m\le 2^j$, peak growth is $O(2^j)$.
+Queries keep their separate worst-case bounds.
+\end{lemma}
+\begin{proof}\leanok
+Charge the two endpoint insertions to each report's invoice.
+The first directory has two leaves. Later publications use the
+split credit along the entire ancestor path. For erasures the
+journal's final state supplies density. Restore the query ports
+after each edit and telescope the credit over all updates.
+\end{proof}
+
+\begin{lemma}[Create the two mergers and publish the root]\label{lem:physical-wired-signals}
+\lean{DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.Attached.light,DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.Wired.light,DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.prepare_runs,DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.openLeaf,DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.Signalled.delete}\uses{lem:physical-wired-again}\leanok
+Starting at the three child headers, with an owned leaf first,
+the two mergers, locator walks and visibility scans return the
+upper chain in order. Both deletion and visibility bits are
+represented on the resulting heap. The input lengths pay for
+initialization, including the stored credit.
+\end{lemma}
+\begin{proof}\leanok
+Clear the old flags by following the three child chains. Preserve
+the third header in a separate register across the first call.
+Attach both layers of new locators and set the visibility flag on
+the returned root chain. An old hidden point can now be marked
+by the branch that reads the base record alone.
+\end{proof}
+
+\begin{lemma}[Process exposed marks on the same route]\label{lem:physical-wired-clean}
+\lean{DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.Route.finish,DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.Route.scanned,DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.Scanned.drain,DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.Route.compile,DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.Route.delete}\uses{lem:physical-wired-signals}\leanok
+Suppose the two other subtrees have no pending marks. Deleting a
+live point of the selected leaf by its base locator returns exactly
+the ordered report for the live set. Even if further marked points
+are exposed, amortized work is at most $(3a+34)(1+k)$ where
+$a=3r+136$ is the rate for one dispatch and $k$ is the length of
+the final report.
+\end{lemma}
+\begin{proof}\leanok
+The first call returns a raw packet. Read the deletion bit of each
+pending point on the current heap. If it is marked, process its own
+report before resuming the saved tail. The splice lemma identifies
+the final live chain. With $d$ additional erasures, two stacks of
+addresses use $k+d$ list cells and cost $24(k+d)+10$ beyond the
+dispatches. Reserve $2a+24$ per hidden mark. Each erasure consumes
+one such deposit and decreases the physical count.
+\end{proof}
+
+\begin{lemma}[A whole history from the three child roots]\label{lem:physical-wired-session}
+\lean{DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.Route.history,DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.answers_bound,DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.startLeaf,DCH.JoinDelete.Physical.ExtractorGate.Routed.Site.leafSession}\uses{lem:physical-wired-clean}\leanok
+For initially live children and any list of distinct points of
+the selected leaf, the same initial base addresses serve as the
+arguments of every deletion. All reports together contain at most
+as many points as were initially hidden. Peak space is linear
+in the input heap and the three child chain lengths.
+\end{lemma}
+\begin{proof}\leanok
+Every other live argument remains in the leaf. Telescope the two
+manager potentials, the reserve for lower packets and the credit
+for marks. A point reported once remains visible until removed.
+The list area is reused after each report and the bound on the
+heap plus the space reserve is nonincreasing.
+\end{proof}
+
+\begin{lemma}[Preserve both other families through cleanup]\label{lem:physical-peel-keep}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Peeling.Answer.routed_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Peeling.Shelter.Controller.current,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Slot.Primary.Grove.Peeling.Shelter.Controller.finish}\uses{lem:physical-wired-clean,lem:physical-peel}\leanok
+Starting from a packed deletion with a nonempty surviving
+block, the extraction and publication code can initialize a route
+with both other families present. The recursive removals preserve
+the subheaps of these families.
+\end{lemma}
+\begin{proof}\leanok
+Reserve the addresses of the copied chain and preserve them
+through publication. Protect the family rows under the splice,
+every merger call and each write to a point base. Apply the
+result first to one dispatch and then by induction to all the
+packets on the pending list.
+\end{proof}
+
+\begin{lemma}[From the public locator to both working guards]\label{lem:physical-host-guard}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Shortcuts.select_runs,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Shortcuts.window_runs}\uses{lem:physical-host-entry}\leanok
+Given the specialized encoding, directory and stored guard
+columns, a legal replacement that removes its pivot from disjoint
+sources reaches the working window on the same heap. For packet
+length $m$, additional space is at most $14m+18$ rows. Work plus
+the certificate bill and five times the new potential is at most
+five times the old potential plus $O(1+m)$ for this encoding.
+\end{lemma}
+\begin{proof}\leanok
+Use the locator to perform the splice and the shortcut repairs.
+Recover the previous column from its owner record. Traverse both
+guard columns, covering the interior and exterior cases. Charge
+the endpoint reads to the same certificate that supplies the
+two-phase bound.
+\end{proof}
+
+\begin{lemma}[From local arrangements to a registered directory]\label{lem:physical-split-install}
+\lean{DCH.Primal.Physical.ChartIndex.Buckets.Seek.Up.Flat.Rise.ChildEdit.Ancestor.Cascade.Publish.Arrangement.complete}\uses{lem:physical-cascade-session}\leanok
+For a directory split with a precomputed arrangement of the
+new pages, the registration execution restores the stored
+directory, including the locations of the transferred entries.
+\end{lemma}
+\begin{proof}\leanok
+Follow the old and new roots through registration. Transport
+the page addresses through the actual writes, preserving the
+disjoint payload and the placement of untouched children.
+\end{proof}
+
+\begin{lemma}[Prepare the private shortcut rows]\label{lem:physical-host-samples}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Plan.streams,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Plan.endpoints,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Plan.gather_ok,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Plan.owners_spec,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Plan.emitted,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Plan.bill_bound}\uses{lem:physical-host-entry}\leanok
+For a selected side with $n$ source vertices, prepare every
+shortcut equation, endpoint address, sample and owner record
+in at most $640n+44$ units of work at the level of stream operations.
+\end{lemma}
+\begin{proof}\leanok
+The owner pass carries the current shortcut address. Scan the
+clipped chain once for left endpoints, once for right endpoints
+and once for unowned vertices. The three query lists are ordered.
+If a shortcut has equal endpoints the first two passes find the
+same row. Count each advance, including advances past samples
+that answer no request.
+\end{proof}
+
+\begin{lemma}[Both clip tables on the same heap]\label{lem:physical-host-bank}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Plan.install,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Plan.Built.coexist,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Plan.External.housing,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.bank_runs,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Bank.charge}\uses{lem:physical-host-samples}\leanok
+For the relocated merger on $N$ original input points, install
+both shortcut tables in at most $771N+12430$ work and at most
+$9N+144$ additional heap rows. The original public handles
+continue to reach both tables through the encoded source.
+\end{lemma}
+\begin{proof}\leanok
+Reserve distinct rows, fill nine fields per row and write one
+pointer per source position in the corresponding bridge room.
+The second installation preserves the first by disjointness of
+the encoded sources. Count the inner and outer frame points
+when converting from encoded lengths to $N$.
+\end{proof}
+
+\begin{lemma}[The first call through the retained wings]\label{lem:physical-host-first}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Bank.carry,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Shortcuts.first,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Guide.compact_spec,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Guide.archive}\uses{lem:physical-host-bank}\leanok
+Once both tables have been installed, allow a packet allocation
+and choose either side. For a legal edit of disjoint inputs that
+removes its pivot, the finite program reaches the two retained
+clipped wings with at most $14m+18$ extra rows and $O(1+m)$ work
+for this encoding. The directional guard lists can be formed
+from the ordered sites, even for tied columns.
+\end{lemma}
+\begin{proof}\leanok
+Use the saved reverse pointer to enter the encoded source.
+The same emitted table supplies the clipped predecessor and the
+endpoints for the splice. For the subsequent guard search,
+retain one representative of each occupied guard column.
+The common coordinate certifies coverage for each discarded
+duplicate.
+\end{proof}
+
+\begin{lemma}[Classify reusable guards on the working window]\label{lem:physical-host-classify}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Shortcuts.sites_runs,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Shortcuts.classify_runs}\uses{lem:physical-host-guard,lem:physical-host-first}\leanok
+Given a stored directory, its successor links and homogeneous
+guard samples, the descriptor comparisons and reversals classify
+the old guards of the same two-phase execution. They use at most
+$14m+44$ extra rows. Work plus the certificate bill and nine times
+the new potential is at most nine times the old potential plus
+$O(1+m)$ for this encoding.
+\end{lemma}
+\begin{proof}\leanok
+Follow the successor links and push descriptors on the stack.
+Compare the stored ordinates to the repaired roof and reverse the
+stack in place. The old site count in the certificate bounds the
+work of these passes.
+\end{proof}
+
+\begin{lemma}[Allocate and connect the certificate stations]\label{lem:physical-host-stations}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Plan.origin,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Plan.Circuit.attach,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Plan.track,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Tested.selected}\uses{lem:physical-host-samples,lem:physical-host-classify}\leanok
+The two directional circuits allocate their own station names.
+A selected station carries a link to its source row. A classified
+guard can read that link and decode the point and its neighbours.
+\end{lemma}
+\begin{proof}\leanok
+Walk the site tape, filtering the incident references in each
+direction. Merge the selected origins with the ordered source
+chain. Store the source pointer in field zero, which is disjoint
+from the successor and sample fields. Check the frame of each
+subsequent write through classification.
+\end{proof}
+
+\begin{lemma}[Install heights and guard directories]\label{lem:physical-host-create-decks}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Plan.Setup.complete,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Plan.Created.bound,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Born.equipped,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Shortcuts.first_reuse}\uses{lem:physical-host-bank,lem:physical-host-stations}\leanok
+For $n$ padded input positions the two selections, station passes,
+clipping passes and guard directories cost at most $7955n+1792$
+and add at most $85n+6$ rows. The caller may then choose a side
+and supply its packet.
+\end{lemma}
+\begin{proof}\leanok
+Supply the station addresses from the two executions. Carry
+their samples and backlinks through clipping and the four
+incidence sweeps. For each directional index use the same
+address map for its stored fields and its guard searches.
+\end{proof}
+
+\begin{lemma}[Return or enter the first repair phase]\label{lem:physical-host-dispatch}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Shortcuts.retain_runs,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Shortcuts.moving_runs,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Shortcuts.prefix_runs}\uses{lem:physical-host-create-decks,lem:physical-host-classify}\leanok
+The same program branches on the packet head. A retained pivot
+returns an empty list in at most $18$ steps, preserving the entire
+heap. Otherwise, through reuse classification, work plus the
+reserved repair bill and nine times the new certificate potential
+is bounded by the initial deposit plus $O(1+m)$ for $m$ packet
+entries. The constant depends on the encoding.
+\end{lemma}
+\begin{proof}\leanok
+Legality forces a packet retaining the pivot to be a singleton.
+In the other branch pay for the head comparison and the existing
+entry routine. Bound the initial archive by the reserve of the
+selected side.
+\end{proof}
+
+\begin{lemma}[From both input chains to the first Replace window]\label{lem:physical-host-create-call}
+\lean{DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.bind_source,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.creation_bound,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.assemble,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.Assembly.accepts,DCH.JoinDelete.Physical.ForkPath.Borrowed.Compact.Zig.Port.Host.Zip.Mirror.Core.create_prefix}\uses{lem:physical-host-dispatch}\leanok
+Given mutually exclusive legal chains in the encoding domain,
+public creation transfers the ordered visible list and leaves both
+entry indexes ready for either side. With $N$ original input
+positions, the permanent heap adds at most $95N+1522$ rows.
+Creation and the initial credit have linear cost.
+\end{lemma}
+\begin{proof}\leanok
+Use the exact cardinality increase of three to separate the
+directory from both headers. Determinism transfers this separation
+to the public creation result. Use disjoint allocation names for
+the coded manager, execute launch on the shared heap, and apply
+the two index installations. Add the costed manager creation and
+the initial deposit to the public and private setup costs.
+\end{proof}
+
+\begin{lemma}[Fixed-epoch controller]\label{lem:physical-controller}
+\lean{DCH.Primal.Physical.ChartIndex.Growth.Epoch.Blocks.parameters_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.recover_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Actions.loop_runs,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.Primary.front,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.first,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.second,DCH.Primal.Physical.ChartIndex.Growth.Epoch.Journal.Controller.editor,DCH.fullyDynamicHull_of_controller}\uses{lem:physical-registry,lem:physical-global}\leanok
+Suppose a single controller implements the primary block updates with
+journal emission and the individual commands with their stated bounds.
+Then the two bootstrap rounds give the physical editor required for
+Theorem~1. The rank parameters used by a block update can be computed in
+$48(j+1)$ instructions with no allocation.
+\end{lemma}
+\begin{proof}\leanok
+For the rank parameters double the threshold starting at sixteen until
+it exceeds $j$. Count multiples of the degree logarithm through $j+1$,
+form the block capacity and double from one to reach it.
+Each loop takes six instructions per iteration and one final test.
+After registration, recovering the point and its ticket from the returned
+row costs six instructions. Invoke the primary routine, then follow its
+journal in order. Dispatch costs at most twenty-one instructions per
+command and six for entry and return in addition to the command costs.
+The final command restores the epoch view needed by the query routines.
+When an epoch fills, the doubling controller replays the live points in
+scan order. Applying the global rebuilding lemma gives the claim.
+\end{proof}
+
+\begin{lemma}[A surviving shortcut can change guards]\label{lem:spine-guard}
+\lean{DCH.Unified.Merger.SpineFront.HistoricalCut.counterexample}\uses{def:merger-interface}\leanok
+Two legal replacements can leave a shortcut effective while forcing a
+new guard at a vertex of the replacement packet.
+\end{lemma}
+\begin{proof}\leanok
+Take one empty chain. The other has vertices
+$(-6,-18)$, $(-4,-8)$, $(0,0)$, $(4,-8)$ and $(6,-18)$, in that order.
+Retain the line $y=-8$ through the second and fourth vertices.
+Delete $(-4,-8)$, then replace $(0,0)$ by $(-3,-10),(1,-4)$.
+Both edited chains are canonical and shrink the upper closure.
+The left guard moves first to $(-6,-18)$ and then to $(-3,-10)$.
+Indeed the last packet has one point below the line and one above it.
+This calculation assumes the line is retained across both edits.
+\end{proof}
+
+\begin{lemma}[Fixed predicates for the padded merger]\label{lem:fixed-merger-predicates}
+\lean{DCH.Unified.Merger.PerturbCmp.compile_tape,DCH.Unified.Merger.PerturbCmp.decidePred_sound,DCH.Unified.Merger.PerturbCmp.predRoutine_runs,DCH.Unified.Merger.PerturbCmp.suite_agrees}\uses{def:model,def:merger-interface}\leanok
+For each fixed polynomial test on tagged points the merger has a
+bounded-time routine preserving the heap. On a finite input pool,
+all the coordinate, orientation, intersection and ray tests in its
+suite agree simultaneously with the perturbed geometry for sufficiently
+small parameters in the prescribed order.
+\end{lemma}
+\begin{proof}\leanok
+Unpack the coordinates and finite tag of each operand. Boundary tags
+specify the virtual guards. Compile the polynomial on these operands
+to a fixed tape. Its sign agrees eventually for each argument tuple.
+Intersect these conditions over the finite pool and the fixed suite.
+This construction uses the merger's fixed perturbation parameters.
+The serial exponents of Definition~\ref{def:retained-key} occur in the
+bootstrap directory.
+\end{proof}
+
+\begin{lemma}[Opening a physical merger edit]\label{lem:spine-open}
+\lean{DCH.Unified.Merger.SpineCore.Seek.edge_count,DCH.Unified.Merger.PhysMergerFinal.createReady_runs,DCH.Unified.Merger.PhysMergerFinal.Historical.ready_after,DCH.Unified.Merger.SpineFront.deletion_guards,DCH.Unified.Merger.SpineFront.spineFront_ports,DCH.Unified.Merger.PhysMergerFinal.Entry.delete_runs,DCH.Unified.Merger.TwoPhaseEngine.afterFrontWire_runs,DCH.Unified.Merger.TwoPhaseEngine.front_guard_walks_strict,DCH.Unified.Merger.PhysMergerFinal.Start.prepare_runs,DCH.Unified.Merger.PhysMergerFinal.Start.Enclosed.frame,DCH.Unified.Merger.PhysMergerFinal.Start.Enclosed.live,DCH.Unified.Merger.PhysMergerFinal.Start.Enclosed.changed}\uses{def:merger-interface,lem:bounded-heap-frame,lem:fixed-merger-predicates,lem:limited-rays,lem:local-clipping,lem:physical-finger-tree}\leanok
+Creation establishes a physical merger with an ordered list of
+certificate sites and valid guards for its first edit. From any such
+ready state, a legal internal replacement or change of tie order reaches
+an ordered repair queue with two live cursors enclosing its interval.
+For total input length $N$ and internal packet length $k$, the edit
+through this point takes $O(1+k)$ instructions and $O(1+N+k)$ peak
+records in addition to the caller's frame.
+\end{lemma}
+\begin{proof}\leanok
+The initialized shortcuts have both defining vertices on the input
+chain. For subsequent calls the invariant requires that the splice
+restore the guard fields for every eligible packet. For a deletion the
+empty packet already suffices. Save the two neighboring locators before
+releasing the pivot, detach the affected sites, splice the replacement
+and preserve the outside records. Read the search nodes through the
+saved locators, open the stationary sites and build the padded column
+tree. The stationary cursor fields are initially empty.
+The clipped-edge count uses Lemma~\ref{lem:limited-rays}. To the right
+of a fixed column on a supported edge, at most four selected origins
+can have their left exit on that edge and at most one further extent
+can straddle the column. Each outward step either stops at the end of
+the chain or crosses a distinct clipped vertex. A covered neighbor leads to the far guard
+through the stored shortcut and the cache backlink. Each closed outer
+interval contains at most sixteen clipped vertices, so seventeen steps
+in each direction suffice. Write the two resulting pointers to all
+headers in the queue, which has at most twenty-four sites. These writes
+preserve the tree, the outside records and the caller's frame.
+\end{proof}
+
+\begin{lemma}[Reuse of a stationary site]\label{lem:spine-reuse}
+\lean{DCH.Unified.Merger.PhysMergerFinal.Start.Enclosed.stationary,DCH.Unified.Merger.PhysMergerFinal.Start.Enclosed.reverse,DCH.Unified.Merger.PhysMergerFinal.Start.Work.real_keys,DCH.Unified.Merger.PhysMergerFinal.Start.Enclosed.straddles,DCH.Unified.Merger.PhysMergerFinal.Start.Enclosed.reuse_iff,DCH.Unified.Merger.PhysMergerFinal.Start.Enclosed.open_equalities,DCH.Unified.Merger.TwoPhaseEngine.Cursor.inverted_no_pending,DCH.Unified.Merger.TwoPhaseEngine.Stamp.guards_iff}\uses{lem:spine-open}\leanok
+For each stationary site the two written cursors enclose every current
+job matching both boundary records. Such a job with the required payload
+and roof conditions exists exactly when the stored keys are the candidate
+keys and both boundary records remain reusable. A selected boundary
+requires the same facing exit. A surviving crossing requires its outer
+edge to stay adjacent. A lost crossing or inverted selection precludes
+reuse of the unchanged pair of records.
+\end{lemma}
+\begin{proof}\leanok
+In the historical order, each site's interval lies inside the two
+outer guards. A matching selection fixes the vertex. A matching crossing
+fixes both the inner edge and the outer line and therefore determines
+the old column. Shrinking the edited chain preserves the order of the
+surviving endpoints. The unchanged inner chain gives the ordered rows
+between those columns, and the outer guards give both cursor bounds.
+Conversely, the row and boundary matches of any pending job force the
+key and endpoint tests. If all payload vertices are real, the original
+key invariant already implies the key test.
+\end{proof}
+
+\begin{lemma}[Detecting inverted site boundaries]\label{lem:spine-classify}
+\lean{DCH.Unified.Merger.PhysMergerFinal.Start.capture_runs,DCH.Unified.Merger.PhysMergerFinal.Start.Enclosed.fixed_crossing,DCH.Unified.Merger.PhysMergerFinal.Start.Enclosed.fixed_wall,DCH.Unified.Merger.PhysMergerFinal.Start.Work.old_cache,DCH.Unified.Merger.PhysMergerFinal.Start.Work.load_runs,DCH.Unified.Merger.TwoPhaseEngine.Zone.patchWalk_runs,DCH.Unified.Merger.PhysMergerFinal.Start.Work.test_runs,DCH.Unified.Merger.PhysMergerFinal.Start.Work.decide_runs,DCH.Unified.Merger.PhysMergerFinal.Start.Enclosed.classify_runs,DCH.Unified.Merger.PhysMergerFinal.Start.tabulate_runs,DCH.Unified.Merger.PhysMergerFinal.Start.Probe.inspect_runs,DCH.Unified.Merger.PhysMergerFinal.Start.beginEdit_runs}\uses{lem:spine-open}\leanok
+With the same inputs and bounds as Lemma~\ref{lem:spine-open}, a
+single program records two flags for each stationary site. A flag is
+null exactly when the old endpoint lies strictly above the new outer
+roof at its column. For sufficiently small perturbations it agrees with
+the inversion count of every update of the matching endpoint.
+The program leaves the prepared heap intact.
+\end{lemma}
+\begin{proof}\leanok
+Before the splice, save the pivot's cache address, both coordinates
+and its perturbation tag. Once the queue is ready, copy the three
+scalars into a temporary record. At a crossing, recover the stationary
+edge by following the stored vertex and one neighbor. For each endpoint
+of the old outer line, compare its cache address with the saved address
+before dereferencing it. A match uses the temporary record. Every other
+old vertex retains its cache. A selected endpoint needs only its origin.
+
+Outside the open interval between the splice neighbors the old endpoint
+remains in the outer upper closure. Inside the interval, walk the
+replacement packet to the edge bracketing the query column. A signed
+orientation test distinguishes strict inversion from contact. The
+finite program is deterministic, so the same output works for all
+sufficiently small perturbations. There are at most twenty-four headers.
+Inspecting both ends at every stationary header costs $O(1+k)$ in total.
+The routine releases the temporary record after storing the flags.
+\end{proof}
+
+\begin{lemma}[A lost crossing on a reachable heap]\label{lem:spine-single}
+\lean{DCH.Unified.Merger.PhysMergerFinal.Start.Work.singleton_lost,DCH.Unified.Merger.PhysMergerFinal.Start.single_queue_obstruction,DCH.Unified.Merger.PhysMergerFinal.Start.Work.lost_iff_incident,DCH.Unified.Merger.PhysMergerFinal.Start.Probe.Reading.reject,DCH.Unified.Merger.PhysMergerFinal.Start.singleton_flag}\uses{lem:spine-classify,lem:spine-reuse}\leanok
+Create a merger with an empty left input and a singleton right input.
+Deleting the only point sets a lower endpoint flag to null. Its old
+crossing record cannot be reused for a current refinement job.
+\end{lemma}
+\begin{proof}\leanok
+The initialized padded chains cross on the way to the exposed point.
+After deletion the stationary roof lies strictly above the new right
+roof on a subinterval containing an old lower crossing. Its outer line
+uses the deleted point's cache address. The stored flag identifies the
+inversion by Lemma~\ref{lem:spine-classify}. A matching current crossing
+would have to be on the new roof at that same column, contradicting the
+strict inequality.
+\end{proof}
+
+\begin{lemma}[Physical reduction to merger repair]\label{lem:spine-repair}
+\lean{DCH.Unified.SpineRepair.edit,DCH.Unified.SpineEdits.ofEdit,DCH.Unified.SpineEdits.core,DCH.Unified.fullyDynamicHull_of_physMerger,DCH.Unified.fullyDynamicHull_of_spine,DCH.Unified.fullyDynamicHull_of_repair}\uses{lem:spine-classify,def:queries,def:cost}\leanok
+Suppose a fixed routine resumes on the classified queue of Lemma~\ref{lem:spine-classify},
+returns the required report or tie locator, preserves surviving visible
+locators and restores readiness. Suppose also that its work plus the
+new potential is at most the old potential plus $C(1+k+r)$ for report
+length $r$, and its peak above the caller's frame is at most
+$C(1+N+k)$. Then the physical hull of Theorem~\ref{thm:dynamic} exists.
+\end{lemma}
+\begin{proof}\leanok
+Run the opening, classification and repair in sequence, adding their clocks and taking
+the maximum of their space bounds. Opening and classification consume no amortized
+credit in this accounting. A change of tie order has a singleton packet
+and empty visible difference. Combine the two edits with creation and
+reclamation, then apply the wrapper for shared points. The resulting
+merger supplies Join--Delete and both bootstrap rounds. The global
+rebuilding and query reductions give the five public operations.
+\end{proof}
+
+\begin{lemma}[Two physical refinement sweeps]\label{lem:spine-passes}
+\lean{DCH.Unified.Merger.PhysMergerFinal.Start.beginView_runs_at,DCH.Unified.Merger.PhysMergerFinal.Finish.prefix_runs,DCH.Unified.Merger.PhysMergerFinal.Finish.execute,DCH.Unified.Merger.PhysMergerFinal.Finish.Block.after_runs,DCH.Unified.Merger.PhysMergerFinal.Finish.Block.cheapest,DCH.Unified.Merger.PhysMergerFinal.Finish.Block.Routed.flags}\uses{lem:spine-open,lem:spine-reuse,lem:spine-classify,lem:physical-splitter,lem:shadow-prefix}\leanok
+Consider a legal edit of a stored padded merger. Call the pivot deep
+if it and both immediate neighbors carry the same nonempty shortcut
+mark. Call every other pivot shallow. For a shallow pivot, the two sweeps produce ordered
+certificate records, a list of bridge searches and two boundary flags.
+The same execution realizes these data for all sufficiently small
+perturbations. For total input length $N$ and packet length $k$, its
+peak above the caller's frame is $O(1+N+k)$.
+\end{lemma}
+\begin{proof}\leanok
+Save the incident pointers before opening the queue. The first sweep
+uses the inversion tests to repair the stationary sites and decodes the
+resulting bands in reverse order. The second sweep processes the opposite chain,
+records the searches and normalizes the splitters. Determinism fixes the
+physical result. Among its geometric descriptions choose one of least
+splitter reserve. This choice preserves both the heap and the clock.
+The two boundary comparisons determine whether the neighboring faces
+must move. Taking the maximum of the two space bounds pays for both
+sweeps.
+\end{proof}
+
+\begin{lemma}[Publication at moving boundaries]\label{lem:spine-faces}
+\lean{DCH.Unified.Merger.PhysMergerFinal.Finish.Before.closed_runs,DCH.Unified.Merger.PhysMergerFinal.Finish.Block.Opened.execute,DCH.Unified.Merger.PhysMergerFinal.Finish.Block.Expanded.windowed,DCH.Unified.Merger.PhysMergerFinal.Finish.Block.Expanded.issue,DCH.Unified.Merger.PhysMergerFinal.Finish.Block.Opened.openRate_pos,DCH.Unified.Merger.PhysMergerFinal.Finish.Block.Opened.implementation,DCH.Unified.Merger.PhysMergerFinal.Finish.Before.OpenCase.program}\uses{lem:spine-passes,lem:physical-bridge-work}\leanok
+All four flag pairs supply the same final repair routine with its
+registers, an ordered interval of sites and a bound paying for the
+work already performed and the remaining repair. The rate for a
+moving boundary is positive.
+\end{lemma}
+\begin{proof}\leanok
+With both flags clear, use the two saved exterior lists. At each moving
+boundary, include the adjacent records in the repair. Save their outgoing
+references before releasing the old cells. Join the resulting lists to the
+middle interval and retain the two untouched tails. The order proof
+identifies the interval on the new spine. Its endpoints supply the
+cursors for updating incidence records. Charge the extra scans and the
+new splitter reserves against the released reserves and the edit
+allowance. Creation and normalization ensure that a joined splitter
+has a nonempty tree at each end. At an extreme guard this forces the
+single-tree representation needed for the next search. The rate includes at least one unit of work. The branch
+test and register transfers cost a constant.
+\end{proof}
+
+\begin{lemma}[Restoring shortcut spacing]\label{lem:spine-spacing}
+\lean{DCH.Unified.Merger.PhysMergerFinal.Finish.Fuse.run,DCH.Unified.Merger.PhysMergerFinal.Finish.Fuse.measured_bound,DCH.Unified.Merger.PhysMergerFinal.Finish.Fuse.Relabeled.balance,DCH.Unified.Merger.PhysMergerFinal.Finish.Fuse.Relabeled.toStored,DCH.Unified.Merger.PhysMergerFinal.Finish.Before.pay,DCH.Unified.Merger.PhysMergerFinal.Finish.Before.peak,DCH.Unified.Merger.PhysMergerFinal.Finish.Before.WireInput.suffix_runs}\uses{lem:spine-faces,lem:shortcut-allowed,lem:retain-exits}\leanok
+For a published interval of $m$ sites, let $E$ count unmarked vertices
+and active shortcuts on both chains. The final scan restores spacing
+with $O(1+m+t)$ work and at most $6m$ extra records, where
+$t+E_{\rm after}\le E_{\rm before}+8m$.
+\end{lemma}
+\begin{proof}\leanok
+Save the first site and the stop pointer across the heap update.
+Traverse the gaps between consecutive markers, retaining protected
+cuts and replacing the eligible runs. Summing the per-gap charges gives
+the inequality. Here $t$ sums one per gap job, one per unmarked vertex
+in its eligible run and one per discarded cut. Relabeling preserves
+the earlier reserve and the splitter roots. The preceding incidence
+scan charges at most $1035m+t$ units per direction. A fixed multiple
+of $E$ therefore pays for both scans, since before the final scan $E$
+has increased by at most $k$ over the input. Publication pays the linear term in $m$.
+The sites have distinct addresses in the archive, so $m=O(1+N+k)$.
+\end{proof}
+
+\begin{lemma}[Dispatch on a shortcut mark]\label{lem:spine-case}
+\lean{DCH.Unified.Merger.PhysMergerFinal.Finish.Before.PublishProgram.reverse,DCH.Unified.Merger.PhysMergerFinal.Finish.Before.ReverseProgram.producer,DCH.Unified.Merger.PhysMergerFinal.Finish.Before.Producer.shallow,DCH.Unified.Merger.PhysMergerFinal.Finish.Codec.Stored.pivot,DCH.Unified.Merger.PhysMergerFinal.Finish.Codec.deep_with_energy,DCH.Unified.Merger.PhysMergerFinal.Finish.Codec.dispatch_runs,DCH.Unified.Merger.PhysMergerFinal.Finish.Codec.core,DCH.Unified.Merger.PhysMergerFinal.Finish.Codec.merger_both,DCH.Unified.Merger.TieBookWrapper.physMerger_of_core}\uses{lem:spine-spacing,def:merger-interface}\leanok
+A fixed padded merger supports replacement and changes of tie order.
+For report length $r$ and stored credit $\Phi$, each edit satisfies
+$W+\Phi_{\rm new}\le\Phi_{\rm old}+C(1+k+r)$ and uses
+$O(1+N+k)$ peak records above the caller's frame.
+\end{lemma}
+\begin{proof}\leanok
+Field seven of the pivot is the scalar one exactly at a deep pivot.
+There the shortcut covers the splice neighborhood. The local edit
+preserves the certificate with revised references, and the extra
+shortcut credit grows by at most a constant times $k$. Otherwise run
+Lemmas~\ref{lem:spine-passes}--\ref{lem:spine-spacing}. Both branches
+preserve the internal locators of surviving visible points other than
+the pivot. Take common register and cost bounds, add creation and
+reclamation, and use the wrapper for shared points. A tie change has
+$k=1$ and $r=0$. It can change the internal pivot locator. The wrapper
+keeps its public locator stable.
+\end{proof}
+
+\begin{definition}[Physical Join--Delete block]\label{def:physical-block}
+\lean{DCH.Unified.JoinDelete.BlockState,DCH.Unified.JoinDelete.BlockRep,DCH.Unified.JoinDelete.TreeClean}\uses{def:merger-interface,def:cost}\leanok
+A block owns its merger tree, the list of historical descriptors
+and the list of visible root cells. Its historical weight is the length
+of the descriptor list. Live descriptors identify the current points
+uniquely. The caller supplies base addresses for those live points.
+The potential combines the tree's merger potentials with a fixed
+multiple of the tree credit.
+\end{definition}
+
+\begin{lemma}[Physical Join--Delete with historical weights]\label{lem:spine-join}
+\lean{DCH.Unified.PhysJoinDelete,DCH.Unified.JoinDelete.physJoinDelete,DCH.Unified.JoinDelete.makeSet_runs,DCH.Unified.JoinDelete.join_runs,DCH.Unified.JoinDelete.delete_runs,DCH.Unified.JoinDelete.reclaim_runs}\uses{thm:merger,def:cost,def:physical-block,lem:bounded-heap-frame}\leanok
+Given the physical merger, a block of historical weight $w$ maintains
+the ordered upper chain of its live set and a stable descriptor for each
+live point. A singleton has weight one and costs $O(1)$. Joining two
+blocks with disjoint live sets has amortized cost $O(1+w_1+w_2)$
+and gives weight $w_1+w_2$. Deletion by descriptor preserves the weight
+and costs amortized $O(1+r)$ for $r$ newly visible vertices. Peak
+storage above the caller's frame is linear in one plus the weight.
+\end{lemma}
+\begin{proof}\leanok
+Use the block's ten-field records for the mutable descriptors and keep
+the caller's directory intact. A join retains the descriptor of each
+live input. Private historical rows can remain after deletion, so two
+occurrences of a reinserted coordinate are distinguished by their
+descriptors. Only live points need caller bases. For a deletion, inspect the
+visibility flag. A hidden point leaves an empty report. For a visible
+point, propagate the merger reports and return the ordered packet of
+newly visible live points. The block potential pays for cleaning up
+marked vertices and for the changes at intermediate levels. The root
+again exposes the ordered chain. Reclamation releases all owned records.
+The weight here counts the singleton inputs, including deletions.
+\end{proof}
+
+\begin{lemma}[Physical tickets and routing comparisons]\label{lem:physical-ticket-comparisons}
+\lean{DCH.Parametric.Outer.Catalog.TicketTree.begin_runs,DCH.Parametric.Outer.Catalog.TicketTree.allocate_runs,DCH.Parametric.Outer.Catalog.TicketTree.save_runs,DCH.Unified.Bootstrap.PolyPage.cmpKK_runs,DCH.Unified.Bootstrap.PolyPage.cmpKS_runs,DCH.Unified.Bootstrap.PolyPage.cmpSK_runs}\uses{def:retained-key,lem:native-record-key}\leanok
+The ticket routines maintain the power for the next fresh ticket.
+The directory compares two keys, a key against a separator, or a
+separator against a key in bounded time on the exact-real machine.
+\end{lemma}
+\begin{proof}\leanok
+Start at three. On a fresh ticket, save the current power in field
+three of its row and multiply by three for the next ticket. The
+comparison routine reads this field and both coordinates through
+bounded paths in the twelve-field layout. Its clock depends on the
+fixed test shape.
+\end{proof}
+An exponent at ticket $i$ takes $\Theta(i+1)$ bits in binary, so this
+instruction count gives no word-size bound.
+
+\begin{lemma}[One physical bootstrap round]\label{lem:physical-round}
+\lean{DCH.Unified.Bootstrap.Functor.Valid,DCH.Unified.Bootstrap.Functor.Packed,DCH.Unified.Bootstrap.Functor.addData_runs,DCH.Unified.Bootstrap.Functor.eraseData_runs,DCH.Unified.Bootstrap.Functor.assemble,DCH.Unified.Bootstrap.bootstrap}\uses{lem:spine-join,lem:physical-ticket-comparisons,lem:symbolic-mixed-epoch,lem:vertical-bootstrap-of-merger}\leanok
+Given a physical secondary realizing a directional heap with monotone
+deletion budget $D$, one physical round realizes the tagged kernel
+and its query index at the new budget $D(L(h)^4)^2+L(h)$, where $h$
+counts historical insertions.
+\end{lemma}
+\begin{proof}\leanok
+The representation ties the ticket table, primary blocks and
+navigation rows to the same tagged epoch. The primary emits the
+secondary operations in order. Execute the journal and release its
+temporary storage. The insertion and erasure bounds combine this
+work with the epoch charges. The assembled routines also create
+an empty resident, reload live points on doubling and reclaim owned
+rows. The query index uses the same directional and contact answers
+as the tagged kernel.
+\end{proof}
+
+\begin{lemma}[From a physical secondary heap to a live-size bound]\label{lem:spine-global}
+\lean{DCH.Unified.PhysSecondary,DCH.Unified.Outer.regAdd_runs,DCH.Unified.Outer.regRemove_runs,DCH.Unified.Outer.regSweep_runs,DCH.Unified.Outer.realizes_of_secondary}\uses{lem:hull-program-assembly,lem:directional-base,def:cost,lem:physical-ticket-comparisons}\leanok
+Suppose a physical secondary heap with its chart index implements a
+directional heap with deletion budget $L(h)$ for insertion history $h$.
+Then a single public machine has the bounds of Theorem~\ref{thm:dynamic}
+in terms of the current size.
+\end{lemma}
+\begin{proof}\leanok
+Keep a registry of live points and a list of the allocated registry
+records. Its ticket table maintains the same powers as in
+Lemma~\ref{lem:physical-ticket-comparisons}, even though this registry
+needs only coordinate searches. When deletions bring the live count to at most half the
+history, rebuild from the live list, clearing the chart if the list is
+empty. Account for the old and new records during replay and then
+reclaim the old storage. The accumulated deletion credit covers the
+reinsertion and sweep costs. Between rebuilds $h\le 2n$, so the
+historical query and peak-space bounds give $O(L(n))$ and $O(1+n)$.
+Apply Lemma~\ref{lem:hull-program-assembly} to the resulting chart.
+\end{proof}
+
+\begin{lemma}[Two physical bootstrap rounds]\label{lem:spine-rounds}
+\lean{DCH.Unified.Outer.baseSecondary,DCH.Unified.Bootstrap.bootstrap,DCH.Parametric.first_round_bound,DCH.Parametric.second_round_bound,DCH.Unified.RoundWiring.round1Secondary,DCH.Unified.RoundWiring.round2Secondary,DCH.Unified.RoundWiring.finalSecondary,DCH.Unified.RoundWiring.fullyDynamicHull_of_unified,DCH.Unified.fullyDynamicHull_of_physMerger,DCH.Unified.Merger.PhysMergerFinal.Finish.Before.PublishProgram.hull,DCH.Unified.Merger.PhysMergerFinal.Finish.Before.OpenCase.hull}\uses{thm:merger,lem:physical-base-deletion,lem:spine-join,lem:spine-global,lem:physical-round,lem:optimal-functional-hull}\leanok
+Given a physical merger as in Theorem~\ref{thm:merger}, two rounds
+of bootstrapping suffice for the physical hull bound.
+\end{lemma}
+\begin{proof}\leanok
+Use the merger in Lemma~\ref{lem:spine-join}. Apply
+Lemma~\ref{lem:physical-round} first to the base structure and again
+to the result. The resulting heap agrees by definition with the heap
+of Lemma~\ref{lem:optimal-functional-hull}. Only its directional heap
+contract and the two numerical round bounds are needed here. For insertion history $h$, the two
+successive amortized deletion bounds are $O(L(h)^9)$ and $O(L(h))$.
+Lemma~\ref{lem:spine-global} converts the history bound to a live-size
+bound and gives the public machine.
+\end{proof}
+
+\begin{theorem}[Paper Theorem 1, lines 296--305]
+\label{thm:dynamic}\lean{DCH.fullyDynamicHull,DCH.HullProgram.Spec.amortizedUpdates}\uses{def:queries,def:cost}\leanok
+There exists a linear-space fully dynamic planar convex hull data
+structure on the geometric pointer machine. Starting empty, on each valid
+trace it supports insertion and deletion at amortized cost $O(L(n))$ and
+extreme-point, tangent and neighboring-point queries in worst-case
+$O(L(n))$, with $n$ the pre-operation cardinality. On a mixed trace,
+let $U$ be the set of insertion and deletion indices. The update bound
+$\sum_{i\in U}t_i\le C_0+C\sum_{i\in U}L(n_i)$ excludes queries
+from both sums. Live space is $O(1+n)$.
+\end{theorem}
+\begin{proof}\uses{thm:merger,lem:spine-rounds}\leanok
+Theorem~\ref{thm:merger} supplies the physical merger, including the
+moving-boundary routine of Lemma~\ref{lem:spine-faces}. Applying
+Lemma~\ref{lem:spine-rounds} gives one fixed program starting from
+the empty state, with the claimed bounds on every valid trace.
+\end{proof}
+
+\paragraph{Kinetic heap construction in Section 3.5.}
+For a partition into disjoint nonempty blocks at the current time,
+\texttt{DCH.Kinetic.forwardData\_ok} checks a complete forward operation.
+The tournament root stores the earliest expiration. The operation descends
+to each expired leaf, installs its new endpoint, replaces its cached
+answer and updates the secondary. At an exact expiration it chooses the
+line active immediately to the right, which also minimizes at the query
+time. With tournament height $h$, $k$ expired blocks and $v$ predecessor
+links traversed, its amortized cost is
+$O(1+k(h+L(2B))+v)$, where $B$ bounds the number of blocks. This result
+assumes the secondary heap of Lemma~\ref{lem:kinBoost} and access to
+the preceding vertex on a block's upper chain.
+\texttt{DCH.Kinetic.walk\_total\_hops} bounds all such visits during a
+shrinking block's lifetime by its initial cardinality.
+\texttt{DCH.Kinetic.forward\_amortized} also proves a per-operation
+amortized bound of one plus the secondary query factor. Its potential
+counts lines that have never been right-active at any earlier time
+through the current time. Each actual cursor arrival spends one such
+credit, and deleting lines only decreases the remaining credit.
+Rebuilding the secondary charges the actual insertions and retirement of its old store.
+The cap on historical insertions applies during an update as well as
+afterwards.
+
+\texttt{DCH.Kinetic.rounds\_cost} bounds the cost of pairing and joining
+a full bucket at each level of its balanced join tree, assuming a
+linear amortized binary join. \texttt{DCH.Kinetic.swapSlot\_ok} checks
+replacement of the affected event and cached answer, including a vacant
+slot. A forced deletion first removes the deleted line even if it is
+a stale secondary entry. Its only physical inner deletion has historical
+argument at most $2B$. Given the block handle, \texttt{DCH.Kinetic.deleteAt\_ok}
+performs the primary deletion, searches again at the current time, and updates
+both physical caches. Its bound includes the primary potential and the
+remaining scan credit. It assumes a Join--Delete block with logarithmic
+search at an arbitrary time and constant-cost predecessor links.
+For a fixed epoch, \texttt{DCH.Kinetic.insert\_valid} verifies insertion
+through the physical rank buckets and free-slot list. It checks the complete
+partition, disjointness, cached answers and expiration keys, secondary contents,
+and reuse of each retired slot. \texttt{DCH.Kinetic.insertion\_credit}
+charges the balanced joins, the physical retirement and publication
+operations and the scan credit for the joined block. Its potential includes
+the rank reserve, primary and secondary stores and all remaining scan credits.
+Using the same potential, \texttt{DCH.Kinetic.advance\_credit} checks
+the layer query, its returned minimum, and preservation of all invariants.
+With the chosen degree and capacity, \texttt{DCH.Kinetic.epoch\_insert\_budget}
+bounds the insertion charge by a constant times the epoch exponent.
+Given the owning block handle, \texttt{DCH.Kinetic.deletion\_credit} checks
+layer deletion and its charge against the same potential, including a
+block becoming empty. The public deletion first resolves the point in
+a balanced dictionary and then follows its handle to the owning block.
+\texttt{DCH.Kinetic.bootstrap} executes epoch changes, preserving the
+handles of surviving records and the last query time. Its charge includes
+reclamation, dictionary updates, and reinsertion of surviving records.
+\texttt{DCH.Kinetic.paper\_history\_cap} establishes the argument of
+$D$ with the paper's leading constant. Two applications use the concrete
+insertion-only base. A further rebuild at half density gives
+\texttt{DCH.Kinetic.optimal\_of\_merger}, with one summed time bound for
+mixed traces in terms of the pre-operation live sizes.
+\texttt{DCH.Kinetic.CleanBlock.full\_join} normalizes dormant records
+before joining any two disjoint live sets. The checked primary stores a
+searchable root chain and an arena of private forward links. Deleting a
+visible line installs the reported interval and rewrites one surviving
+forward link. The arena capacity plus the number of hidden live lines
+never exceeds the block's historical weight. A seek records the address
+and the expiration in the representative's slot.
+\texttt{DCH.Kinetic.walkLocated\_correct} proves that scanning from
+that address returns the geometric answer, with at most four work units
+per visited edge plus one. The result assumes the general merger contract.
+The functional kinetic heap \texttt{DCH.Kinetic.paperKineticHeap}
+uses the symbolic merger. Its space bound counts records retained
+between calls. Instruction-level time and peak space for this separate
+kinetic implementation remain open.
+
+\paragraph{The outer hierarchy in Section 3.6.}
+The general merger contract suffices for the primary and chunk store in
+\texttt{Frame.add} and
+\texttt{Frame.erase} in \texttt{DCH.Parametric.Outer.Catalog}. From the empty state,
+\texttt{epoch\_bounds} in that namespace bounds the modeled
+work of these updates and the total number of fresh chunks. The
+original-base field of the physical merger is used by the separate
+line-ticket transfer lemmas. The functional
+\texttt{DCH.Parametric.bootstrap} takes the merger contract, a vertical
+secondary heap and a monotone deletion budget. The two physical rounds
+in Lemma~\ref{lem:spine-rounds} use the stronger query interface.
+The \texttt{Historical.register\_ok} and
+\texttt{Historical.remove\_ok} proofs charge the actual rebuild over
+changing epochs, using the secondary deletion bound at the prescribed
+polylogarithmic block size. The matching search and retained-space
+bounds hold over the same historical state. \texttt{Dynamic.Reach.vertical}
+checks the arbitrary-time vertical query and its worst-case cost on every
+state reachable in the mutable fixed epoch. The retained-space estimate
+\texttt{Dynamic.Reach.space} includes the actual endpoint and chunk
+catalogs, and \texttt{Dynamic.VolumeTrace.linear} bounds the number of
+reported line entries over the whole epoch. The analogous directional
+and contact results use the stronger corresponding secondary operations.
+
+\begin{corollary}[Application in Section 2.3, lines 709--759]
+\label{cor:k-level}\lean{DCH.kLevel_sweep}\uses{def:activity}
+For $n$ nonvertical lines in arrangement general position and $1\le k\le n$,
+enumerate the $m$ segments of their $k$-level in $O((n+m)L(n))$ time.
+\end{corollary}
+\begin{proof}\uses{lem:queryDescent}
+Use the Edelsbrunner--Welzl sweep with the two heaps described by Chan.
+Initialize by slope order at the far left. Maintain the sets strictly above
+and below the current line just to the right of the last event. This line
+remains at rank $k$ while it stays below every member of the upper set
+and above every member of the lower set. Both feasible time sets are
+intervals containing a right neighborhood of the last event. Query their
+right endpoints and take the earlier finite one, strictly after the previous
+event. Empty groups impose no endpoint. Swap the unique crossing line
+and the current line in their corresponding roles. This emits one segment
+and reestablishes the order just to the right, since the arrangement is
+generic. The $m-1$ changes cost a bounded number of updates and queries
+each. Emit the unbounded final piece when neither side has a finite endpoint.
+Lean proves this algorithm and its output-sensitive bound from the
+right-contact heap contract, allowing parallel lines and simultaneous
+crossings of unrelated pairs. For a heap with factor $A$ and empty
+potential $\Phi_0$ the bound is
+$2\Phi_0+(4A+32)(n+m)L(n)$. Instantiating this separate interface
+requires a right-contact heap with uniform $A$ and a suitable bound
+on $\Phi_0$. The public hull program in Theorem~\ref{thm:dynamic}
+exposes a different query interface.
+\end{proof}

@@ -1,0 +1,268 @@
+\section{Specification, computation and duality}
+The source is \emph{Dynamic Planar Convex Hull}, arXiv:1902.11169v1.
+Paper numbers refer to the shared theorem counter in \texttt{topdown.tex}.
+The outer numbers in this document identify blueprint nodes.
+Supporting nodes split proofs given in prose. \printlegend{In this PDF, \textnormal{[Lean]} marks a formalized statement or proof.} Section~\ref{sec:results}
+records their scope. The remaining Lean names are construction targets.
+The physical construction for arbitrary point sets is in
+Section~\ref{sec:completion}. It supplies a merger for both bootstrap
+rounds and proves Theorem~\ref{thm:dynamic}.
+
+The main path starts with finite upper chains, proves the costed merger
+(paper Theorem 4), lifts it to Join--Delete (5), and bootstraps an interval
+tree of small envelopes (8). Vertical and arbitrary-line searches implement
+the three queries in Theorem 1. The kinetic heap (6--7) illustrates the
+bootstrap on a different query interface. The real-RAM lower bound (2)
+has its own proof starting at paper Definition 27.
+
+\begin{definition}[Geometric and machine primitives, paper Section 2.2]
+\label{def:model}\lean{DCH.Point,DCH.PointerMachine,DCH.PointerMachine.Word,DCH.PointerMachine.Instruction,DCH.PointerMachine.step,DCH.PointerMachine.Call.time,DCH.PointerMachine.Call.space,DCH.AlgebraicTree,DCH.RealRAM.unroll_correct,DCH.RealRAM.decidesWithin_unroll}\leanok
+Use $P=\mathbb R\times\mathbb R$ for exact coordinates. A fixed program has
+finitely many registers, fields per record and instruction labels. Each
+word is null, a real scalar or an opaque address. The program can copy
+words, load constants, add, subtract, multiply, test equality, compare
+scalars, allocate and release records, and read or write a specified field
+through a pointer. Each step costs one instruction. Geometric tests use
+these operations, including homogeneous coordinates for intersections.
+A specification referring to a list index, minimum
+or cardinality needs an implementation before it can be charged constant
+time. Keep the abstract finite set and locator interpretation as ghost data.
+
+For the lower bound use a separate deterministic algebraic computation tree.
+At fixed input dimension it evaluates arithmetic nodes over real registers
+and uses binary sign predicates, as in Ben-Or (1983), Theorem 3. A three-way
+comparison can be implemented by two binary tests. The real-RAM variant must unroll into such a tree with bounded
+overhead per charged operation. Addresses arise from discrete control, with
+no conversion of arbitrary reals to integer addresses. The Lean simulation unrolls a bounded run whose address choices depend on
+discrete control into a binary algebraic computation tree, counting the
+output leaf. The general Ben-Or inequality remains an external result. Lean proves
+the paper's numbered lower bounds by counting fixed-separator gap boxes
+for this machine model.
+\end{definition}
+
+In the paper's geometric notation a line through two distinct points,
+a meet of two nonparallel lines and a sidedness test have constant cost.
+For a general line intersection routine, parallel and coincident lines
+would require tagged results. The machine charges for the actual tests in
+each routine.
+
+\begin{definition}[Trace costs and size parameters, paper Sections 2.2 and 3.3]
+\label{def:cost}\lean{DCH.CostedTrace,DCH.AmortizedBound,DCH.HullProgram.updateTime,DCH.HullProgram.Spec.amortizedUpdates}\uses{def:model}\leanok
+An implementation consists of operations on finite heaps, with a representation
+relation between reachable heaps and abstract states. A primitive step
+increments time. Live space counts allocated, unreleased bounded-size
+records, including transient allocations during rebuilding.
+Let $n_i$ be the number of stored points immediately before operation $i$,
+and use $L(n)=1+\lceil\log_2(n+1)\rceil$. An amortized budget $g_i$ means
+that every finite valid trace from the empty state takes total time
+at most $C_0+C\sum_i g_i$ for uniform constants. A sufficient local
+rule is $t_i+\Phi_{i+1}-\Phi_i\le Cg_i$ with nonnegative potential and
+bounded initial credit. A worst-case query also needs an actual-step bound
+on each reachable state, including repeated queries without intervening updates.
+For Theorem~1, if $U$ indexes the updates in a mixed trace, the additional
+bound is $\sum_{i\in U}t_i\le C_0+C\sum_{i\in U} L(n_i)$.
+Query transitions remain in the trace and contribute zero to both sums.
+During an epoch use a separate parameter for the number inserted or an
+epoch size cap. A secondary structure has its own size parameter.
+\end{definition}
+
+\begin{lemma}[Calling a pointer program inside a larger heap]
+\label{lem:bounded-heap-frame}\lean{DCH.PointerMachine.HeapFrame.interleaved_call,DCH.Merger.Physical.TwoSource.Hosted.create,DCH.Merger.Physical.TwoSource.Hosted.replace,DCH.Primal.Physical.Framed.extreme,DCH.Primal.Physical.Framed.boundary}\uses{def:model,def:cost}\leanok
+The public merger and the extreme-point, tangent and neighboring-vertex
+query routines may execute above an arbitrary finite caller heap. The
+caller records retain their contents. The local instruction count is
+unchanged and the peak number of records increases by exactly the size
+of the caller heap. The bounded-register simulation also preserves
+extra caller registers. A separate placement result allows an initially
+interleaved heap when every pointer observable by the callee at an
+allocation names a live record. Addresses that stay live keep their
+names under this simulation.
+\end{lemma}
+\begin{proof}\leanok
+Translate every data pointer of the callee by a fixed offset above the
+caller heap. The fresh-address operation and release commute with this
+translation on every step, including later reuse of a released address.
+For interleaved heaps, extend the current address correspondence at
+allocation, preserving the correspondence on all live records.
+\end{proof}
+
+\begin{lemma}[Checked costs for splitter operations on balanced trees]
+\label{lem:splitter-tree-model}\lean{DCH.FingerTree.fingerSplit,DCH.SplitterTree.LiveLeaves.complete,DCH.SplitterJoin.totalJoinSplit}\uses{def:cost}\leanok
+In a leaf-oriented $(2,4)$-tree, let a finger give access to a leaf and its
+parent path. Mark each node whose immediate neighbor at that level is
+absent. Splitting at a leaf with $a$ predecessors and $b$ successors uses at
+most $15\lfloor\log_2\min(a,b)\rfloor+35$ amortized node visits, with
+$\lfloor\log_2 0\rfloor=0$. Both children contain the pivot.
+On a represented ordered sequence, an ordinary close followed by $t$
+suspensions and a successful split uses at most $t+90$ amortized search
+rounds and node visits combined. A round examines at most three child
+separators or two pairs of adjacent endpoint keys. For the special join of
+two endpoint handles with $k$ fresh items, $t$ split calls use at most
+$3k+3t$ color inspections and endpoint insertions combined.
+\end{lemma}
+\begin{proof}\leanok
+A node of height $h$ covers at least $2^h$ leaves. While the upward split has
+siblings on both sides at its level, both output sides contain at least that
+many leaves beyond the pivot. At the first missing horizontal link one
+fringe is complete. Graft the other fringe into the surviving sibling group
+and repair an underflow if necessary. The increases in fringe height pay for
+the graft paths. Give each two-child node one unit and each four-child node
+two units. This same potential bounds insertion beside a leaf by three
+amortized visits and deletion of the leaf by twelve. Joining at the
+endpoint fingers costs at most $\lfloor\log_2\min(n_1,n_2)\rfloor+3$
+amortized visits.
+
+For ordinary protected search, ascend from both ends. An unsuccessful
+level-$h$ round excludes at least $2^h$ ranks at both ends. Once a round
+selects a subtree, descend at most $h$ levels. On suspension the two rank
+guards remain valid under shrinking colors. For a pivot at one-based rank
+$i$, all search rounds together cost at most
+$t+2\lfloor\log_2\min(i,n+1-i)\rfloor+4$. An additional finger search
+locates the actual pivot leaf. Adding $21(n-\lfloor\log_2 n\rfloor)$ to
+the degree potential pays for both searches and the balanced split, including
+the second reference to the pivot. For the special join, charge each fresh
+element when it first moves to one of the endpoint handles.
+\end{proof}
+
+\paragraph{Bounded-record implementation.}
+For any strictly increasing real sequence of positive size $n$, the static
+constructor supplies a finite level-linked $(2,3)$-tree heap of at most $2n$
+records and proves its parent, sibling, child and rank invariants.
+Given a linked input of $n$ reusable records, the machine constructs its
+leaf level in at most $12n+4$ instructions, using no additional records.
+While packing the next level it distinguishes a pair from a final triple by
+following child links. Within $27$ instructions it installs the keyed parent,
+connects it to the preceding parent, and advances to the unprocessed suffix.
+A complete level producing $p$ parents from $m\ge2$ children takes at most
+$27p+1$ instructions, adds exactly $p$ live records and returns the head of
+the linked parent level, with $2p\le m\le3p$.
+One fixed pointer program composes leaf initialization with all level passes
+and returns a live self-parented root, or null on an empty input. It uses at
+most $47n+11$ instructions and $\max(0,n-1)$ additional live records.
+A ten-register, nine-field pointer program searches from an arbitrary leaf
+finger in at most $68\lfloor\log_2 d\rfloor+136$ primitive instructions,
+where $d$ is the minimum distance from the target rank to the finger and
+the two extreme ranks. Every intermediate heap equals the initial heap.
+The executable public splitter returns sorted inclusive children or a closed
+state certifying full coverage. In the heap model, replacing a consecutive
+group of $k$ nodes rewrites at most $2k+2$ horizontal links.
+The full local rewrite of an overflowing parent costs at most sixteen
+abstract writes. A terminating underflow redistribution costs at most thirty.
+Individual pointer-machine programs install the six horizontal links of two
+new adjacent nodes in six instructions and install a parent's four child
+slots and its $d$ child backlinks in $4+d$ instructions.
+A program that also allocates the parent uses $5+d$ instructions and
+at most one additional live record at any point. On the search program's
+nine-field format, reading the outer children's comparison keys and writing
+both parent keys brings this cost to $9+d$ instructions with the same
+space bound. Unlinking and releasing the
+middle node of an interior triple takes three instructions and no additional
+records.
+The public join reuses the two endpoint handles. Across ordinary suspensions,
+the search retains the original extrema and size. An ordinary split returns
+the pivot and its rank, which determine both output sizes and endpoint caches.
+Endpoint deletion follows the requested side of the rope and applies the
+balanced deletion routine when it reaches a tree. The public implementation
+reconstructs the relevant endpoint zipper for deletion and the ranked layout
+for closing. Connecting this nine-field bulk loader to the ranked search
+layout remains a separate obligation. The physical merger uses the
+ten-field tree and protected splitter of
+Lemmas~\ref{lem:physical-finger-tree} and~\ref{lem:physical-splitter}.
+
+\begin{definition}[Upper closure and its vertex chain, paper Section 3]
+\label{def:hull}\lean{DCH.upperClosure,DCH.upperVertices,DCH.UpperChain}\uses{def:model}\leanok
+For finite $S\subset P$ put
+$UC(S)=\{(x,y):\exists z\ge y,\ (x,z)\in\operatorname{conv}(S)\}$,
+$UH(S)=\partial UC(S)$, and $UC^\circ(S)=\operatorname{int}(UC(S))$.
+$UV(S)$ consists of extreme points of $UC(S)$, listed in increasing
+$x$ order. A chain stores these vertices, with downward vertical rays
+at its two ends. For a singleton or a single $x$-column, the top point
+defines one ray. For the empty set all three geometric sets and the list of
+vertices are empty. A nonvertical line $y=ax-b$ is stored as $(a,b)$,
+and a general line by a nonzero normal and offset modulo rescaling.
+\end{definition}
+
+\begin{lemma}[Finite chain representation, supporting]
+\label{lem:chain}\lean{DCH.upperChain_spec,DCH.ChainCertificate,DCH.Merger.Overlay.upperHull_iff_graph_or_ray,DCH.upperVertex_exposed_interval,DCH.upperVertices_dual}\uses{def:hull}\leanok
+After keeping the highest point at every occupied $x$, a strictly
+$x$-increasing chain of input vertices with strictly decreasing successive
+slopes, containing the extreme endpoints and supporting every input point
+from above along each edge, represents $UH(S)$ with its vertical end rays.
+Its vertices are precisely the input points uniquely maximizing $y-tx$
+for some open interval of finite slopes $t$.
+\end{lemma}
+\begin{proof}\leanok
+Sort conceptually by $x$ and form the upper monotone chain. Pop a middle
+point while the last two edge slopes are nondecreasing, treating equality
+as one maximal collinear edge. Each removed point lies on or below its
+replacement chord. Concavity and the input witnesses at both ends of every
+edge give the two inclusions for the top boundary. A strict vertex is
+exposed by every slope between its incident slopes, with an infinite
+endpoint allowed. A point in the relative interior of an edge is exposed
+only at its edge slope. Verify the empty, single-column and two-vertex
+cases directly. The construction takes linear time on sorted input.
+\end{proof}
+
+\begin{definition}[Public updates and query answers, paper Sections 2.1 and 3.7]
+\label{def:queries}\lean{DCH.HullOp,DCH.ValidAnswer}\uses{def:hull}\leanok
+Create an empty set, insert a fresh point or delete a present point.
+An extreme answer for $d\in\mathbb R^2$ is any stored maximizer of
+$d\cdot p$. At the zero vector any stored point attains the maximum. For an empty hull every query returns empty. For an exterior point $q$
+return contacts of the two boundary rays of directions from $q$ to
+$\operatorname{conv}(S)$, identifying the shared ray when $q$ is collinear with a segment.
+Report a contact as the endpoints of its maximal supporting face, duplicating
+the point for a vertex contact. Order the two rays by their positions bounding
+the angular interval of directions to the hull. Handle a singleton directly.
+For an interior point report interior. At a boundary query distinguish
+a vertex and its two incident faces from the relative interior of an edge
+and its endpoints. A segment endpoint has one incident edge, and a
+singleton has none. A neighbor query at a hull vertex returns its two cyclic
+neighbors in a polygon, the unique other vertex for a segment, and none for
+a singleton. An ordered upper-chain query can return optional predecessor
+and successor. These conventions specify tie outputs left implicit in v1.
+Resolving a point key to a locator at the public interface can use a
+balanced dictionary in $O(L(n))$ time and $O(1+n)$ space.
+\end{definition}
+
+\begin{lemma}[Point--line duality, paper Lemma 3, lines 614--687]
+\label{lem:duality}\lean{DCH.upperVertices_dual,DCH.extreme_dual,DCH.tangent_dual,DCH.active_antitone,DCH.tangent_crossings,DCH.tangent_left_of_span,DCH.tangent_right_of_span}\leanok
+\uses{def:hull,def:queries}
+Map $p=(a,b)$ to $p^*(t)=at-b$. For nonempty $S$ write
+$m(t)=\min_{p\in S}p^*(t)$.
+Upper vertices correspond to lines active on intervals with nonempty
+interior, in reverse order. At $t=\alpha$ a minimizing line labels a point
+maximizing $(-\alpha,1)\cdot p$. A supporting line through $q$ of finite
+slope $t$ is an upper support exactly when $q^*(t)=m(t)$.
+For a generic query above the chain strictly inside its horizontal span, the
+left envelope intersection labels the right contact and the right intersection
+labels the left contact. Strictly outside the span there is one finite
+upper contact. Vertical contacts are tested at extreme columns.
+\end{lemma}
+\begin{proof}\leanok
+\uses{lem:chain}
+Negate the dot product to obtain the minimum identity. For two active
+lines at successive increasing times the minimizing slope can only
+decrease, by subtracting their two minimizing inequalities. Use the
+open-slope characterization of vertices. The condition for
+$y=q_y+t(x-q_x)$ to put all points below it is
+$q^*(t)\le m(t)$, with equality for a contact. The feasible slopes form
+an interval, being the intersection of half-lines. Its endpoints give
+the two crossings and their order. At an extreme column or coincident
+dual line the argument can return an unbounded interval or an interval of
+equality. One-sided slopes and exposed face endpoints give the query
+semantics in Definition~\ref{def:queries}.
+\end{proof}
+
+\begin{definition}[General position of a trace, paper Section 4]
+\label{def:gp}\lean{DCH.GeneralPosition,DCH.GeneralPosition.mono,DCH.forced_concurrence}\uses{def:hull}\leanok
+In the generic development distinct input points have distinct abscissas,
+no three are collinear, and three distinct pair-defined lines with a
+common intersection must share the input endpoint forcing that incidence.
+Read the third clause of lines 2415--2422 with this exception, since
+three lines joining one input point to three others always concur.
+A valid generic trace maintains the invariant for all simultaneously
+relevant original points, including retained records during rebuilding.
+Generated intersections, sentinel rays and query lines may still tie.
+A strictness test involving any such object needs a separate justification
+or a tie branch.
+\end{definition}

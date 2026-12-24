@@ -1,0 +1,1045 @@
+\section{Implementing the merger}
+
+The target of this chapter is Theorem~4, stated in \S3.1 and proved across \S\S4--9. Throughout the geometric repair, $B$ supplies the deleted vertex, $B'$ is its replacement chain and a bar denotes the shortcut hull. The opposite update exchanges the two chains. The checked static subroutines enumerate equality events including vertical
+ends and coincident stretches, select a maximal family from ordered
+candidates, and sweep the outer edges for both lists of ray exits. Clipping
+by a strict vertex chord internal to any certified slab preserves local
+clearance. Recomputing equality inside a replacement window costs linear
+work in that window. The nine procedure names below refer to the bodies printed by \texttt{topdown.tex} from \texttt{pseudocode.tex}. The latter also defines an unused earlier version of \texttt{Apply Shortcuts}.
+
+\subsection{The public interface and the mutable certificate}
+
+\begin{definition}[Merger interface, \S3.1]\label{def:merger-interface}
+\lean{DCH.Merger.Spec,DCH.Merger.LegalReplace,DCH.Merger.Inputs.report,DCH.Merger.LegalReplace.shared_report,DCH.Unified.PhysMerger,DCH.Unified.DirStored10}\uses{def:hull,def:model}\leanok
+A state represents lists $A,B$ in upper convex position. Coordinates can occur in both lists as described in Section 10. The physical merger in Theorem~\ref{thm:merger} uses one
+base address per coordinate, shared by both occurrences. Some supporting
+constructions below also allow distinct caller bases for these occurrences. Both lists and all results are in increasing $x$ order under the general-position convention. Write $U$ for the ordered upper vertices of their union. A locator belongs to one merger and dereferences to its input's base record. Creation yields locators for $U$. An update takes a live locator of $r\in U\cap B$ and a replacement list $L$. Splicing $L$ for $r$ gives an upper convex chain $B'$ with $\mathrm{UC}(B')\subseteq\mathrm{UC}(B)$. In the result $U'$, the returned list consists precisely of $U'\setminus U$, in order. Locators of surviving reported vertices keep their identity and remain usable for later updates. A vertex not previously visible may be reported from either chain. An empty $L$ is legal. If the opposite side retains $r$, shrinking the updated chain gives the same union hull and an empty output list.
+\end{definition}
+
+\begin{lemma}[Tangent scan from a surviving neighbor, supporting singleton case]\label{lem:singleton-scan}
+\lean{DCH.Merger.singletonTangentScan,DCH.Merger.singletonTangentScanRight,DCH.Merger.startLeft_correct,DCH.Merger.startRight_correct,DCH.Merger.startLeft_prefix,DCH.Merger.startRight_prefix}\uses{def:merger-interface,def:gp}\leanok
+Let $c$ be a visible singleton in the union with the strictly concave vertex
+chain $B$. From a surviving visible $B$-vertex $u$ to its left, the prefix
+of $B$ from $u$ through the left neighbor of $c$ on the union can be read
+with constant work per reported vertex and constant additional work. There
+is a reflected scan from the right. A missing starting anchor uses the
+corresponding extreme of $B$.
+\end{lemma}
+\begin{proof}\uses{lem:chain}\leanok
+Let $v$ be the immediate successor of $u$ in $B$. While $v_x<c_x$
+and $v$ lies above the chord $uc$, emit $v$ and advance $u$ to $v$.
+The line of the edge $uv$ supports all of $B$ by concavity and lies above
+$c$ by exactly this orientation test. Thus every advance follows a union
+edge. At the first failed orientation, all subsequent $B$-vertices up
+to $c_x$ lie below $uc$ by decreasing slopes from $u$. When there is no
+successor before $c_x$ there is also no intervening vertex. As both $u$
+and $c$ are visible, the two are then consecutive on the union. With a
+missing left anchor, first emit the leftmost $B$-vertex if its abscissa
+is less than $c_x$, otherwise this side is empty. The right scan reverses
+the order. The tests use strict comparisons in general position.
+\end{proof}
+
+\begin{lemma}[Singleton merger, correction to \S4.2]\label{lem:merger-singleton}
+\lean{DCH.Merger.singletonReplace}\uses{def:merger-interface,def:gp,def:cost}
+When one chain has at most one vertex, its merger can be built in linear
+time and space. After initialization, each legal replacement on either
+chain takes actual time $O(1+|L|+|L'|)$. An ordinary merger can switch
+to this implementation once, with a linear conversion paid by a separate
+constant reserve per input.
+\end{lemma}
+\begin{proof}\uses{lem:singleton-scan,lem:chain}
+The cited public operation is a target. Separate Lean procedures already prove the ordered reports for replacement of the singleton and replacement on its partner chain. Write $A=\{a\}$ and $\alpha=a_x$. Keep the doubly linked $B$ chain,
+its extreme vertices, and fingers to the last vertex left of $\alpha$
+and first vertex right of $\alpha$, with missing-end tags. This pair
+tests visibility of $a$ in constant time by comparing it with their
+edge when both exist. Outside the horizontal span $a$ is visible.
+The union is all of $B$ when $a$ is hidden. Otherwise it consists of
+a prefix of $B$, then $a$, then a suffix of $B$, allowing either piece
+to be empty. Indeed the edges of $B$ that face away from $a$ from its two
+tangencies support both inputs, and every vertex is extreme in $B$.
+Store the two optional tangent endpoints and the visible union-neighbor
+links. A monotone-chain scan initializes the records in linear time.
+In the singleton-above case these endpoints distinguish two bridges even
+when the geometric equality is a single point.
+
+Before splicing at a reported $r$, save its two neighbors $X,Y$ on the
+old union, using exterior markers at the ends. Closure inclusion preserves
+every other old strict vertex by its exposing direction. An old edge between
+two surviving consecutive vertices still bounds the new closure, so every
+new vertex is in the open ordered gap $(X,Y)$. On replacing a $B$-vertex,
+update the bracketing fingers by comparing the entries of $L$ with
+$\alpha$ and using the old neighbors of $r$ if a finger was deleted.
+On replacing $a$, the new chain is empty or a singleton $c$ with
+$c_x=\alpha$ and $c_y\le a_y$, since its closure is contained in the
+old downward vertical ray. Use the same bracketing fingers. For a
+$B$-update write $c=a$.
+
+If $c$ is absent or hidden, all post-update $B$ vertices in $(X,Y)$ are
+newly visible. Emit them by following the chain from the old $B$ anchor
+or from its extreme. This includes removal of a visible singleton.
+If an old hidden singleton becomes visible, all old $B$ vertices were
+visible. The gap therefore contains only the replacement entries and $c$,
+in addition to its bounding anchors. Merge $c$ by abscissa and scan this
+local list for its upper chain, retaining the surviving anchors. They are
+visible in the full hull, so the resulting interior is exactly the global
+replacement. A $B$-update whose gap avoids a previously visible singleton
+also has only fresh $B$ vertices in that gap, since the old neighbors there
+were consecutive along the visible $B$ chain on that side.
+
+In the remaining cases $c$ is visible. If the deleted $B$ vertex was
+adjacent to $a$, the gap has $c=a$ as one anchor. Apply
+Lemma~\ref{lem:singleton-scan} from the other anchor to find the new
+endpoint. If $r=a$ was replaced by a visible $c$, apply the scan on both
+sides of $c$ and include the fresh $c$ itself in the output. The left and
+right scans emit precisely the newly visible $B$ vertices in $(X,Y)$.
+Store the backwards part in reverse order to return $L'$ sorted. Reuse
+all surviving locator records and splice the new union links at $X,Y$.
+Each successful scan step contributes an output vertex. Updating the
+$B$ list and the bracketing and tangent fingers adds $O(1+|L|)$ work.
+The direct empty-side implementation returns the other chain's replacements.
+
+Once one input has width zero it can only shrink to a singleton at that
+abscissa or to the empty set. Within one merger lifetime, dispatch to
+this branch at creation or on the first update producing a width-zero
+or empty input. On this transition merge the two sorted input streams
+and run the upper monotone-chain scan once before the splice and once
+afterward. Emit the ordered difference of the resulting union lists,
+retain the base locators, and retire the full certificate. Before the transition, fund a constant
+reserve for each initial or newly supplied input identity while it is
+live. The reserve on the old inputs pays for the one conversion and release
+of their linear-size records, and the replacement budget pays for $L$.
+The branch stays active if its partner later becomes a singleton as well.
+\end{proof}
+
+\begin{definition}[Certificate representation, \S7]\label{def:merger-rep}
+\lean{DCH.Merger.Represents}\uses{def:merger-interface,def:cert,def:splitter}
+The full-certificate branch below applies while both inputs have positive width. A separate state tag holds the empty or singleton representation from Lemma~\ref{lem:merger-singleton}.
+Relate a finite record store to the geometric certificate. Its two alternating doubly linked lists store input vertices and input edges. Side records own shortcuts and their two cutting points, equality events and their partner bridge, and splitter wrappers with endpoint links. A selected vertex addresses both ray intersections. A missing intersection during repair has an explicit tag. Stable references to the original inputs defining an edge or shortcut recover an auxiliary point as a line intersection. A bounded list per edge gives access to its auxiliary points. State the public representation between calls and a second predicate indexed by the outstanding construction sites and the current repair phase. Away from outstanding sites the phase's completed certificates persist. Within sites the selected certificates with established rays remain separated, shortcut interiors remain disjoint, and bounded edge incidence still holds. Aggressiveness and bridge completeness have their own phase flags.
+\end{definition}
+
+\begin{lemma}[Navigation and splitter colors, \S\S7.1--7.2, 9.5]\label{lem:merger-navigation}
+\lean{DCH.Merger.localAccess}\uses{def:merger-rep}
+Splicing at a named input, inspecting adjacent edges and auxiliary points, following a selected/equality connection and testing a splitter color each require bounded work per touched record. The repair keeps valid fingers to both alignments even when the split-array is empty. At rest, locally inner vertices in each splitter have a color.
+\end{lemma}
+\begin{proof}\uses{lem:limited-rays,lem:limited-impact,lem:cert-sound}
+Use the neighbors on the input chain, the at most four ray hits per shortcut edge and the local bounds on cuts and crossings. A mask for the next point is evaluated on the current bounded edge or by following an explicitly maintained connection. Charge each input edge crossed in a scan. The red test for a vertex $c$ to the right of a selected $p$ compares the leftward extension through $c$ of the edge to its right neighbor with the finite right ray segment from $p$. Reflect for blue. Include the selected boundary in its own color. Keep the old defining geometry when a suspended search needs its previous colors. In splitting an empty slice, the neighboring edge at the parent alignment supplies the child finger. The invariant on auxiliary counts during repair requires extending the packing argument for disjoint established pairs to include unfinished boundary hits per active edge.
+\end{proof}
+
+\begin{definition}[Paper Definition 22, potential of the certificate]\label{def:cert-potential}
+\lean{DCH.Merger.Phase.credit,DCH.Merger.phase,DCH.Merger.certificatePotential,DCH.Merger.certificatePotential_le}\uses{def:hull,def:point-cert,def:cost}\leanok
+Given the two input sets and their selected subsets, compute the
+potential from the two upper closures and the union vertices.
+For a parameter $P$, charge $P+3$ to an unselected locally inside input, $3$ to a selected input, $2$ to a locally outside input hidden by a bridge and $1$ to a visible vertex of the union. Sum once over live input identities. Selection spends the $P$ component. The definition assigns a selected point $3$, so the following sentence of v1 claiming a minimum of five for all locally inside points needs this exception.
+\end{definition}
+
+\subsection{Sites and local refinement}
+
+\begin{definition}[Paper Definition 23, generic construction site]\label{def:generic-site}
+\lean{DCH.Merger.Site}\uses{def:merger-rep,lem:split-array}
+A site hypothesizing $D$ above $C$ has a tuple $(p,q,a,b,T)$, with $p,q$ on $C$, facing alignments $a,b$ on $\bar D$, and one splitter $M$ of the inner-chain inputs between the endpoints. Alignment is a tagged established ray hit, equality, or vertical comparison. The split-array $T$ stores the input and cutting vertices between the two alignments of $\bar D$ with access to the incident edges. Distinct sites have disjoint open interiors. There is no additional recorded boundary of the same repair in either surveyed subchain. Inspect the open arc from $p$ to $q$, and on the outer side the open arc between $a$ and $b$. This condition constrains represented events, allowing undiscovered equalities. The usual extent has $p_x<q_x$. Represent the zero-width call possible on an endpoint split as a separate terminal case. Selected endpoints belong to the views of both adjacent splitters, equality endpoints to neither. Charge an input's lifecycle potential once, even when both views refer to it.
+\end{definition}
+
+\begin{definition}[Paper Definition 24, potential of a construction site]\label{def:site-potential}
+\lean{DCH.Merger.sitePotential}\uses{def:generic-site,def:cert-potential}
+Take $P=5$ in units of the paper's accounting. The $P$ component on each unselected point in $M$ comes from its certificate credit. Add $|T|+2$, one extra unit for each purely vertical boundary (including an inversion), and one for a closed splitter. Maintain a sum over disjoint work items, with distinct ownership of boundaries and all helper-structure potentials. Constant factors in the cost proof may scale these units.
+\end{definition}
+
+\begin{definition}[Paper Definition 25, simple construction site]\label{def:simple-site}
+\lean{DCH.Merger.SimpleSite}\uses{def:generic-site}
+Take $C=B$, $D=A$, and include a proof that the site's interior lies in one streak with $A$ above $B$. Each equality boundary equals its alignment. At a selected boundary the alignment records an established ray or a vertical starting point above it. In an initialized closed splitter attach evidence that subsequent color tests meet the monotone-color contract.
+\end{definition}
+
+\begin{definition}[Paper Definition 26, general construction site]\label{def:general-site}
+\lean{DCH.Merger.GeneralSite}\uses{def:generic-site}
+Take $C=A$, $D=B$. Interior polarity is unknown. Each side is a confirmed equality, a lost equality with vertical alignment below it, or a selected/provisional input with an established ray or vertical alignment. A vertical alignment below the input is inverted. The splitter is open unless both ends are selected. Store the coloring history for a closed splitter and the segment witnessing each comparison. A provisional inverted input is retired when its inverted side is consumed.
+\end{definition}
+
+\begin{lemma}[Ray establishment and valid finishes, \S\S9.1.1--9.1.2]\label{lem:refine-boundary}
+\lean{DCH.Merger.refineBoundary}\uses{def:simple-site,def:general-site}
+At a selected boundary tagged as awaiting a ray, with vertical alignment inside the other hull, scanning the outer slice toward the site interior establishes the facing ray and discards the passed slice entries. An established selected/equality boundary pair satisfying the equality-edge test certifies its gap. Two equalities on one inner edge with no intervening inner vertex certify a trivial streak.
+\end{lemma}
+\begin{proof}\uses{lem:ray-above,lem:cert-sound,lem:split-array,def:site-potential}
+Use convexity and the ordering of facing rays to bound the scan by the opposite alignment. In a general site also prove this bound when the other boundary is inverted, since the supporting ray is above the inner participating chain at that endpoint, so the ray encounters the outer chain before it can pass that vertical alignment. Treat vertical end rays separately. Shooting a vertical ray changes its tag to established even if its coordinates equal the starting alignment. For the boundary test intersect the supporting line of the inner edge at equality with the selected ray and test membership on the inside portion. The shortening of $T$ pays for visited vertices. Changing vertical alignment to a ray spends one boundary unit. A successful finish consumes the site.
+\end{proof}
+
+\begin{lemma}[Color test and subdivision, \S\S9.1.3, 9.2.5]\label{lem:refine-split}
+\lean{DCH.Merger.refineSplit}\uses{def:simple-site,def:general-site,lem:merger-navigation}
+After the boundary tests, red and blue form a prefix and suffix suitable for a protected search. A covered splitter supplies a separating tangent certificate. An uncolored input $o$ supplies two child splitters, with alignments at the vertical through $o$. In a general site the comparison can place $o$ outside the other hull and produce two inverted boundaries.
+\end{lemma}
+\begin{proof}\uses{lem:cert-sound,lem:monotone-shadow,lem:split-array,thm:splitter,def:site-potential}
+The checked theorem \texttt{site\_coloring} derives prefix and suffix order directly from concavity, including a candidate with unknown polarity. The theorem \texttt{coveredSite\_gap} constructs the supporting tangent on consecutive inner inputs between two established selected boundaries. The theorem \texttt{refineSplit} proves disjointness of the eligible pivot's extent from both boundary extents and the five-credit inequality. The checked recursion \texttt{refinePhase} invokes the protected search, uses its two overlapping open child handles, and trims them at the two scan hits for an inverted pivot. For two formerly selected endpoints, \texttt{repairSelectedSite} queries the old suspended handle after proving shrinkage of its actual geometric colors; an inverted endpoint forces a successful reopening. The tree construction used to close a newly opened child still needs an end-to-end cost refinement.
+
+For known polarity, the two tests implement the neighboring shadows, with an empty color at an equality. Closing an open search starts it with both colors allowed. For a previously closed search prove shrinkage on every old element. Crucially, Phase I can use the line test on a vertex whose local polarity is unknown. Prove prefix/suffix order directly by concavity. For a covered result, take adjacent red/blue witnesses and check their supporting edge meets the two facing ray segments within the outer convex region. This certifies the gap even before its polarity was known. For an uncovered input in the interior of the other hull prove its extent misses the endpoint extents. The direction of the inequalities for an outside input need only justify the vertical inversion test and the next children. A genuine new pivot spends five credits on two vertical boundaries costing two each and a call costing one. Carry established or inverted endpoint alignments unchanged into children. In the v1 pseudocode the child calls sometimes write a ray intersection even when that end is inverted. Dispatch on the alignment tag instead.
+\end{proof}
+
+\begin{lemma}[Closed inversion and equality scan, \S\S9.2.3--9.2.4]\label{lem:refine-inversion}
+\lean{DCH.Merger.refineInversion}\uses{def:general-site}
+An inverted end of a closed splitter can be opened by a legal successful split. At an inverted end of an open splitter, the simultaneous walk along its two chains certifies the maximal initial interval with $A$ above $B$. It ends at the first equality or at the far boundary of the site.
+\end{lemma}
+\begin{proof}\uses{thm:splitter,lem:monotone-shadow,lem:merger-navigation,def:site-potential}
+Empty the color on the inverted side. At the other end use its established facing ray test or the empty color if it too is inverted. The inverted endpoint previously lacked the opposite color. Monotonicity leaves a witness to a successful split. If the pivot equals that endpoint, discard the zero-width side explicitly and continue with an open splitter. Charge this branch to the one closed-splitter unit. For the walk, evaluate the difference of heights on each next common $x$-interval of the two edges. Its affine form locates the first zero or certifies the interval's strict sign. Use separate rules for vertical boundary edges. Shorten $T,M$ only for consumed records. Include the vertical-boundary credit if a crossing occurs before any vertex is consumed. When both ends are reached, discharge the whole interval to Phase II. Charge inner-chain scans to inputs leaving the inside part of their lifecycle, never to an arbitrary prefix of $A$ that might stay inside.
+\end{proof}
+
+\begin{lemma}[Termination and partial correctness of both refinements, \S\S9.1--9.2]\label{lem:merger-refine}
+\lean{DCH.Merger.refineTerminates}\uses{def:simple-site,def:general-site}
+Refining a simple site fills it with the certificates of its known polarity. Refining a general site identifies all its new equality events, certifies every $B$-over-$A$ part, and identifies the complementary $A$-over-$B$ intervals. Both terminate with total amortized local work bounded by their supplied site and released input credits.
+\end{lemma}
+\begin{proof}\uses{lem:refine-boundary,lem:refine-split,lem:refine-inversion,def:site-potential}
+Use a work list of sites. For the refinement alone an integer ranking is the sum of $5$ per still eligible interior input, $|T|$, base and vertical boundary units and the closed-splitter units over outstanding work. Count each eligible point once, including an endpoint only if it is still available for a genuine interior selection. A proper split removes one eligible point and adds at most four boundary units, since closing and successfully splitting an open parent leaves both children open. A vertical ray and a reopened closed endpoint each spend a unit. A finish removes the site. An inversion scan replaces an inverted boundary with an equality or empties the work item. Distinguish any explicit nonrecursive zero-width action. Verify strict decrease for each transition, independently of the helper structures' amortized time. Then induct on the work list and use the local lemmas to partition the parent's extent, glue the certificates and sum concrete charges. The postcondition lines for \texttt{refineBA} and \texttt{refineAB} in \texttt{pseudocode.tex} exchange the polarities. The specifications in \S\S9.1--9.2 and both callers give the conclusions above.
+\end{proof}
+
+\subsection{A complete replacement}
+
+\begin{lemma}[Remove and apply existing shortcuts, \S\S8.1--8.3.1]\label{lem:merger-remove}
+\lean{DCH.Merger.removeAndApply}\uses{def:merger-rep,def:merger-interface}
+Removal of $r$ and insertion of $L$ produce $B'$, its shortcut chain under the old effective shortcuts, the enclosing slab of its changes (possibly empty), and a bounded list of damaged old links. Save the old union neighbors $X,Y$, the surviving equalities whose bridge was removed and the directed bypasses needed for bridge searches. This preparation costs $O(1+|L|)$.
+\end{lemma}
+\begin{proof}\uses{lem:limited-impact,lem:replacement-damage,lem:merger-navigation}
+The checked theorem \texttt{atMostFourLostEqualities} bounds transverse isolated losses on the two incident edges by four. A coincident equality stretch has its own finite-piece representation. For a splice with retained unaffected records and a partner window, \texttt{repair\_splice} reconstructs the full finite equality set with at most $3(|L|+1)+|W|$ intersection tests. Charging the scanned window $W$ to the affected records requires the repair argument.
+
+Keep cuts and partners of both incident edges before unlinking the vertex. At most two old bridges end at $r$ and at most four equalities are lost. For each affected bridge and each side, pair the outer neighbor of its equality with the surviving old bridge endpoint, or the neighbor of $r$ under that bridge, when locally outside. The checked \texttt{damaged\_card} bound counts at most six distinct old bridges, and \texttt{records\_card} allows two saved directions per bridge. This gives twelve directed bypasses. For an old crossing or gap represented with its two facing sources, \texttt{pairEntry} implements the target choice and outside test. The surviving-contact and deleted-contact lemmas show that these actual entries cover all old outside inputs in the open bridge span except the source and target themselves. Use the bound of twelve in \texttt{FindBridge}. Apply at most three affected shortcut lines to each new edge, record its new cut points, remove ineffective lines, and invalidate lost ray references symmetrically. If both neighbors lie above the same unaffected shortcut, upper convexity keeps the entire splice above it and the shortcut version is unchanged. In all branches allocate input records for $L$. Use optional edge/vertex neighbors to handle an endpoint and a separate empty-chain branch for the last deletion. Establish a virtual event if the two horizontal domains become disjoint. These branches require explicit postconditions in the implementation. If an input becomes a singleton or empty, take the conversion in Lemma~\ref{lem:merger-singleton} before invoking the positive-width repair.
+\end{proof}
+
+\begin{lemma}[Phase I initialization, \S9.3]\label{lem:merger-phase-one}
+\lean{DCH.Merger.reestablishBA}\uses{def:general-site,lem:merger-remove}
+From the damaged shortcut chain construct the initial general sites and refine them. Return enclosing alignments, a complete list of new or moved equality events, and certificates in every changed $B$-over-$A$ interval. The total initialization cost plus new site credit, after transferring old splitter credit, is $O(1+|L|)$.
+\end{lemma}
+\begin{proof}\uses{lem:limited-impact,lem:merger-refine,lem:merger-navigation,lem:split-array}
+At an outside left endpoint walk on $\bar B$ leftward to the first surviving right-ray link or equality. Aggressive old shortcuts bound the number of extra edges. At an inside endpoint use the single lost equality $e_x$ on the old edge to $r$ and vertically align its copy on $A$ against the new chain. Mirror at the right. Build one array of $\bar B$ between the alignments. Walk between old boundaries on $A$ by jumping splitters. Split the array at each lost equality or formerly selected vertex and pass the old splitter with its color history to its local call. There are at most four lost equalities and eleven affected selected points, though the number of newly discovered equalities can grow with $L$. The array has $O(1+|L|)$ entries. Use the fact that $x$ and $r$ have opposite inside/outside status when exactly one old crossing is needed. Give virtual endpoint, disappearing domain and empty working-slab cases their own initialization. Record newly found events on $\bar B$ as well as on $A$ so Phase II can enumerate them locally.
+\end{proof}
+
+\begin{lemma}[Phase II initialization, \S9.4]\label{lem:merger-phase-two}
+\lean{DCH.Merger.reestablishAB}\uses{def:simple-site,lem:merger-phase-one}
+Repair all changed streaks of polarity $A$ over $B$. Return a working slab enclosing every changed certificate extremum. Pay for initialization from new vertices, newly outside $A$ vertices and bounded endpoint work.
+\end{lemma}
+\begin{proof}\uses{lem:merger-refine,lem:monotone-shadow,lem:merger-navigation,thm:splitter}
+Scan the replacement part of $\bar B$ for recorded equalities. In each newly delimited $A$-over-$B$ interval, place the interior $B$ vertices in a splitter, the outer $\bar A$ vertices in $T$, and call simple refinement. There are at most two finite events per new edge. Old pieces already outside consist of bounded fragments of old aggressive certificates per damaged old event. Charge the remaining array entries to freshly outside $A$ vertices. At a boundary, if the surviving neighbor $x$ was selected, repair its outward ray and the left splitter. For a displaced equality extend the adjacent open splitter up to the new equality with the intervening replacement inputs. Mirror at $y$. When there are no new equalities and both ends are inside, join the old two open boundary splitters with the intervening $L$ to make one \emph{closed} splitter. Show that old left inputs had only the left color and old right inputs only the right color allowed by the join history, with both colors initially allowed on $L$. Old boundary coverage and shrinking shadows, including across the vanished streak, imply the required inclusions. Use the dedicated trivial/end-streak certificate when no selected neighbor exists. Track the extreme outer entries ever put in an array. Count all arrays by $O(1+|L|+f)$ with $f$ the number of freshly outside inputs. This is the needed bound even when an individual new outer slice is long.
+\end{proof}
+
+\begin{lemma}[Finite site repair and equality completeness, \S9]\label{lem:finite-two-phase}
+\lean{DCH.Merger.ordinary_repair,DCH.Merger.complete_two_phases}\leanok
+Let the disjoint inputs have a positive-width working slab covered by ordered initial sites of strictly interior finite columns of both chains, with forward-polarity guards at its two outer ends. The current shortcuts on both chains satisfy local conservativeness. The updated clipped facing region is contained in the previous clipped region. In general position, the set of contact points reported by the first phase is exactly the set of contacts of the two original upper boundaries in the slab. After fusing temporary cuts, the combined output tiles the slab by separation certificates of both polarities.
+\end{lemma}
+\begin{proof}\uses{def:gp,def:splitter,lem:local-clipping,lem:shadow-prefix,lem:monotone-extent}\leanok
+For each family of shortcuts, \texttt{discretize\_exact} gives a finite upper chain for the clipped region. Its construction uses the endpoints of the supported line faces and permits moving cut points. Under general position no vertex of one chain lies on the other boundary. The \texttt{RoofSite} hypotheses on these ordinary columns therefore follow from the two original horizontal domains and the local shortcut condition.
+
+The two directional simultaneous edge scans return the first or last actual contact, including an endpoint contact. An inverted end of an open site is consumed up to that contact or the opposite boundary. The termination measure for the remaining ordinary recursion counts inner vertices strictly inside the current endpoints. A selected pivot is shared by its children; an inverted pivot is removed between two strict equality bounds. Both children have smaller measures. The terminal cases produce a point, tangent, boundary, or same-edge witness. The theorems \texttt{InitialRun.certificate} and \texttt{SelectedRun.certificate} give ordered tilings for open and suspended initial sites. They concatenate across shared boundaries. Each transverse contact in a normal band must be one of its reported ends, since two affine edge graphs with different slopes cannot agree in the interior while remaining weakly ordered on both sides. Strict reversal excludes any meeting in the interior of an inverted piece. This proves \texttt{SiteBand.Tiling.exact\_equalities} for the original unclipped hulls.
+
+The operation \texttt{initializePhaseOne} splits one shared outer column array at each old boundary and passes the same numerical classification to its two incident sites. The theorem \texttt{join\_streak} handles the old boundary splitters surrounding a vanished streak, including their permitted color histories and the intervening replacement points. The theorem \texttt{ordinary\_repair} assembles the ordinary guarded working-slab case on the given original chains and local shortcuts. The linear pass \texttt{SiteBand.fuse} joins reversed pieces meeting at a strictly inverted former site boundary; \texttt{fuse\_correct} shows that only the two external ends can still have temporary cuts. Forward external guards eliminate those cases. For every remaining reversed streak, \texttt{reverse\_streak} exchanges the two clipped hulls and builds the splitter on the new inner chain. Local conservativeness in each direction preserves both equality endpoints and strict polarity throughout the interior. This second refinement therefore yields only ordinary slab witnesses.
+\end{proof}
+
+\begin{lemma}[Scan and splitter-call accounting in ordinary refinement]\label{lem:finite-phase-work}
+\lean{DCH.Merger.refinement_credit}\leanok
+Consider one forward initial site between previous boundaries. Suppose the facing closure shrinks, the cuts are locally conservative, and the strictly interior inner vertices were locally inside the old facing chain and unselected. Include all newly selected origins in the new selection set and retain surviving old selections. In tight scan windows, the numerical edge comparisons and the number of splitter calls, plus the new sum of point credits on the inner chain, are bounded by the old sum plus twice the number of facing-chain vertices in the working slab and one. The coefficient for unselected inputs can be taken at least $18$.
+\end{lemma}
+\begin{proof}\uses{def:cert-potential,def:point-cert}\leanok
+Actual ray and equality scans traverse ordered edges in both directions. The interiors of their charged horizontal extents are disjoint, and the pivot keys strictly increase in their left-to-right listing. Each outer vertex contributes to at most one open extent. Inner scans occur only at newly inverted intervals; the other newly charged origins become selected. The theorem \texttt{refinement\_budget} accounts for comparisons against the endpoints, discarded vertices and splitter calls. The lifecycle credit for each distinct newly selected or inverted input pays its share. The comparison bound requires charging the implementation cost of the splitter queries, the initial site setup and the stable-to-mutable representation separately in the overall merger.
+\end{proof}
+
+\begin{lemma}[Stored splitter and slab maximality]\label{lem:stored-site-refinement}
+\lean{DCH.Merger.PayloadRun.located,DCH.Merger.PayloadRun.covered,DCH.Merger.PayloadRun.selectionBounds,DCH.Merger.PayloadRun.maximal}\leanok
+On an ordinary finite construction site the splitter may be realized by an array of inner vertex records carrying their two incident slopes. Every geometric color probe reads at most four records per search round. A terminal positive-width site retains its two actual guards and its resumable search state. The selected closed extents in the result are pairwise disjoint after identification of repeated incidences of the same record. Every eligible vertex in the slab has a point certificate whose extent intersects a retained extent.
+\end{lemma}
+\begin{proof}\uses{def:split-array,def:colors,lem:shadow-prefix}\leanok
+The outward search doubles its range and the inward search bisects its retained bracket. The nonnegative potential of a slice of size $n$ is $3(n-\lfloor\log_2 n\rfloor)+4n+4$ less the number of permanent search moves, with $\log_2 0$ interpreted as zero. A suspension costs one amortized round. A split produces two inclusive descriptors on the same backing array. The combined charge is at most eighteen rounds. Each actual endpoint pop pays its own inspection from this potential. The theorem \texttt{refinePayload} performs the recursive calls and stores their suspended brackets. The two incident slopes and the opposing ray exits give the red and blue tests directly. At suspension every eligible interval overlaps one of its two selected neighbors. Across an inversion the two newly computed equality columns are strictly separated, so the left and right selected families remain disjoint. The theorem \texttt{PayloadRun.located} includes actual numerical color rounds, pops, rank searches, ray and equality scans, and the residual array and splitter potentials. The array operations use the random-access model of \S6.1.
+\end{proof}
+
+\begin{lemma}[Physical clipping of newly created shortcuts]\label{lem:vertex-cut-array}
+\lean{DCH.Merger.Overlay.initial_clipped_array}\leanok
+The ordered list of chords emitted by initial finite-streak construction and the original vertex stream suffice to construct the strict clipped chain in a linear joint scan.
+\end{lemma}
+\begin{proof}\uses{lem:finite-streak-cuts,lem:chain}\leanok
+The kept prefix through a chord's left defining vertex is copied, and exactly the following vertices strictly before its right defining vertex are discarded. The chord's right vertex remains for the next step. The two cursors advance in input order. Disjoint chord extents and extremality show that these and only these are the strict vertices of the clipped upper closure. Consequently the returned list can be used as the numerical backing of a construction-site array.
+\end{proof}
+
+\begin{lemma}[Creation of stored sites on the real streaks]\label{lem:creation-stored}
+\lean{DCH.Merger.Overlay.initial_stored}\leanok
+For legal disjoint input chains in general position, all ordinary streaks delimited by real equality events of one polarity admit linear-time joint initialization of their stored splitter sites. The actual numerical selected origins and both exits survive initial clipping, in the same order, and still form a maximal family. The array of incident slopes is constructed directly from each input vertex and its two neighbors.
+\end{lemma}
+\begin{proof}\uses{lem:real-streak-events,lem:vertex-cut-array,lem:retain-exits}\leanok
+Each selected origin lies in an ordinary band's interior or outside the band. In the first case its exits are marker columns. In the second case they cannot pass the nearer equality. Thus installing all the new disjoint conservative chords protects all old selected exits, including those outside the gated bands. Two forward comparisons per consumed stream entry partition the selected list over the ordered bands. Each interval of candidate rows includes both guards. The old rank remainder becomes the next search range. In each selected-to-selected cell, maximality and consecutiveness imply that every eligible row has one of the two colors. The protected search must therefore return an actual suspended bracket. Equality-adjacent cells keep their open slices. The sum of all grouping, geometric initialization and protected search work, together with residual array and splitter credit, is bounded by $200(|A|+|B|)+2|K|+200$, where $K$ is the emitted list of chords. This covers the gated real bands returned by \texttt{realBands}; it does not establish the full public merger program.
+\end{proof}
+
+\begin{lemma}[Guarded two-phase repair on stored records]\label{lem:stored-two-phase}
+\lean{DCH.Merger.restored_repair,DCH.Merger.PayloadRun.direct_payment}\leanok
+On the finite working slab of Lemma~\ref{lem:finite-two-phase}, assume valid column arrays and stored sites backed by the given table of candidate rows. The first phase resumes the actual saved bracket of each suspended splitter. The second phase builds its reverse splitters from consecutive slices of a shared table of opposite-chain vertices and incident slopes. The set of reported equality points is exactly the set of contacts on the original boundaries in that slab. The output tiles the slab by forward and reverse witnesses and retains the physical site records of both polarities.
+\end{lemma}
+\begin{proof}\uses{lem:finite-two-phase,lem:stored-site-refinement,def:cert-potential}\leanok
+The two vertical ranks of a new reverse streak delimit its inclusive array slice. An exact hit on the left guard changes the first offset by one. The right remainder is passed to the next streak, so all reverse slice lookups and the final remainder potential cost at most the starting rank-array potential plus $23$ per fused band. A reversed streak cannot contain an inverted child of the opposite polarity, since at its midpoint the two roof inequalities would contradict one another. The theorem \texttt{PayloadRun.saved} then constructs its next sequence of cells using the actual returned brackets. The forward archive recovers the unchanged backing and its exact absolute indices through retained, reopened and trimmed sites. Adjacent same-polarity output bands compose into a valid next site chain by injectivity of the boundary column. On a previously inside site without prior selected origins in its interior, the stable vertex phases of Definition~22 pay all new selected and inverted events for a coefficient at least $94$. The splitter returns the absolute pivot index. The two trimmed offsets supply the first and last equality ranks in an inversion. Thus \texttt{PayloadRun.direct\_payment} uses constant inner cursor work per event. The bound charges the incoming outer rank potential, the outer window columns and incoming splitter credit. It includes all the retained splitter and outer array credits.
+\end{proof}
+
+\begin{lemma}[Costs of resuming all initial repair sites]\label{lem:stored-dispatch-work}
+\lean{DCH.Merger.dispatch_payment,DCH.Merger.dispatch_phase_payment,DCH.Merger.restored_repair_paid}\leanok
+Let $m$ be the number of old cells in an ordinary working slab, $k$ the number of new pivot events, $b$ the number of clipped facing vertices strictly inside the slab and $i$ the number of inner vertices strictly above the current clipped facing roof there. The protected splitter rounds, actual endpoint trims, directional edge visits from inverted guards, and saved splitter credits of the first phase sum to at most the incoming splitter credit plus $21k+4(b+i)+41m$.
+\end{lemma}
+\begin{proof}\uses{lem:stored-two-phase,lem:finite-phase-work}\leanok
+At an equality guard the one-sided search stops in its first protected round, so discarding its bracket to restore an open cell preserves the credit bound. A retained selected pair resumes its saved bracket. If a former guard has inverted, the first uncolored pivot opens at most two child sites and contributes one event. Each such site consumes at most two inverted ends. In a successful endpoint scan every skipped inner vertex until the first contact is above the clipped roof. When the scan runs to the opposite end, the same inequality holds throughout the open interval. Each facing column and inverted inner column contributes to at most four such directional scans in its old cell. The open column counts add across consecutive cells. The refinements in all cells have a common ordered event log. Each inner scanned vertex lies in a reversed interval, and each other charge belongs to a distinct pivot. Suppose the old slab was locally inside, all earlier selected origins in its open interior occur at cell boundaries, all newly chosen pivots are retained, and old selections still inside are retained. For $c_{\rm sp}\geq 41$, the stable credit releases cover the aggregate event budget and the inverted columns, except for old selected origins. Horizontal injectivity charges those exceptions to distinct old boundaries. Including the internal numerical ray and equality comparisons, the outgoing stable vertex credit and the saved splitter credit, the bound becomes the incoming splitter and vertex credit plus $6b+103m$. The theorem \texttt{restored\_repair\_paid} returns this same trace with the exact original-boundary contacts and reusable cells of both polarities. In the combined inequality, distributing the forward and reverse rank arrays takes an additional $11m+23f$ against their incoming potentials, where $f$ is the number of fused bands. The whole merger still has to supply physical windows, pay for the outer columns and initial cells, and pay for the internal refinement of second-phase streaks.
+\end{proof}
+
+\begin{lemma}[Numerical clipping of a replacement window]\label{lem:splice-clipped-array}
+\lean{DCH.Merger.SpliceView.AnchorOwners.array_correct,DCH.Merger.Overlay.initial_real_clipped}\leanok
+For a legal shrinking splice with pairwise disjoint old shortcut extents, let the old neighbors of the removed input and the removed input itself carry their active shortcut references. Let $L$ denote the list of fresh inputs. One can construct the strict clipped chain of the new window in at most $14(|L|+2)$ charged operations. Its roof agrees with the complete clipped updated hull on every column spanned by the window.
+\end{lemma}
+\begin{proof}\uses{def:merger-interface,lem:few-shortcuts,lem:vertex-cut-array}\leanok
+Any shortcut cutting a point of the new window cuts at least one of the three old anchors, since the old roof is affine along each of its two incident edges. Disjoint extents give at most three candidate references. Project an input vertex onto the active line and calculate the intersection of each incident edge with the lines active at its endpoints. Emit the samples in horizontal order and apply the verified upper-chain scan to remove redundant samples. The finite monotone scan for initially vertex-defined shortcuts also works for bands adjacent to outer vertical boundary events by \texttt{initial\_real\_clipped}.
+\end{proof}
+
+\begin{lemma}[Restore aggressive shortcuts, \S8.3.2]\label{lem:merger-aggressive}
+\lean{DCH.Merger.createShortcuts}\uses{lem:merger-phase-two}
+A scan between the enclosing outer anchors installs effective disjoint cuts, preserves every established equality and selected ray hit, and restores the four-consecutive-segment aggressiveness test in each polarity. Closed splitters retain valid monotone colors.
+\end{lemma}
+\begin{proof}\uses{lem:local-clipping,lem:retain-exits,lem:shortcut-allowed,lem:monotone-shadow,lem:merger-navigation}
+For each pair of adjacent distinct marker columns use its point, tangent, boundary or trivial slab witness. The checked theorem \texttt{selected\_core} constructs these witnesses between the selected records of a contiguous interior streak. A witness at an outer equality boundary still needs its incident edge and orientation. In an initial pass \texttt{scan\_correct} visits the ordered outer chain and the successive gaps with cost at most $2|D|+3|G|$ for $|D|$ input vertices and $|G|$ gaps. The extreme eligible inputs give an effective chord exactly when an input lies strictly between them. The chord has positive clearance above the inner closure. In the absence of old cuts \texttt{four\_segments} puts a marker on one of four consecutive finite supported segments in a covered streak.
+
+For renewal, retain every old cut whose extent contains a protected marker column. Use the extreme original vertices outside these retained extents in each gap. The checked theorem \texttt{renewed\_valid} proves that deleting the other old cuts and inserting the new chords yields effective, conservative cuts with pairwise disjoint extents. This argument permits moved endpoints of old cuts. The theorem \texttt{renewed\_maximal} preserves the selected origins and their two exact exits, and uses the constant-neighbor shadow tests to prove maximality for the new closure. The theorem \texttt{renewed\_four\_columns} puts a marker column between the first and last of five ordered strict vertices. Applying the column conclusion to stored incidences includes treating vertices on an outer vertical side. Completing the linked renewal requires the boundary and virtual marker records, the marks on restored input arcs, and a scan cost charged to fresh outside inputs, replacement inputs and bounded old boundary fragments.
+\end{proof}
+
+\begin{lemma}[Directional test on two separated upper subchains, supporting]
+\label{lem:separated-direction}\lean{DCH.Merger.exists_separated_bridge,DCH.Merger.direction,DCH.Merger.BridgeMove.Correct,DCH.Merger.separatedBridgeDirection,DCH.Merger.separated_bridge_unique_slope}\uses{def:hull,def:gp}\leanok
+Let $U,V$ be nonempty upper vertex chains, every abscissa of $U$ strictly
+less than every abscissa of $V$. Take a separator strictly between
+the two ranges, for example the midpoint of the facing extrema.
+For candidates $a\in U,b\in V$, their
+incident chain edges suffice to confirm the common upper bridge or
+identify one candidate and the strict direction toward its true contact.
+\end{lemma}
+\begin{proof}\uses{lem:chain}\leanok
+Put $H_W(t)=\max_{p\in W}(p_y-tp_x)$. The function $D=H_U-H_V$ is
+continuous and piecewise affine. Each piece has slope at least
+$\min_{V}x-\max_{U}x>0$, so $D$ has a unique zero $\tau$. Its two
+maximizers are the common bridge contacts and are unique in general
+position. On either chain maximizing abscissas are nonincreasing with $t$
+across distinct slopes. Write $s=(b_y-a_y)/(b_x-a_x)$, and let
+$\alpha_-\ge\alpha_+$ be the left and right incident slopes at $a$,
+with $\beta_-\ge\beta_+$ at $b$. Use $+\infty$ for a missing left
+edge and $-\infty$ for a missing right edge. A candidate supports at $s$
+exactly when $s$ is between its two incident slopes.
+\begin{itemize}
+\item If $s>\alpha_-$ then $D(\alpha_-)\le
+(\alpha_--s)(b_x-a_x)<0$ and the left contact is left of $a$.
+If $s<\beta_+$ then $D(\beta_+)>0$ and the right contact is right of $b$.
+\item Otherwise, if both support at $s$, the pair is the bridge.
+If only $b$ supports, then $s<\alpha_+$ and $D(s)>0$.
+At $\tau<s$ the left contact is strictly to the right of $a$.
+If only $a$ supports, the symmetric inequalities $s>\beta_-$ and
+$D(s)<0$ give a right contact strictly to the left of $b$.
+\item In the remaining case $\alpha_+>s>\beta_-$. At a separating
+abscissa $h$, compare the tangent $\ell_a$ through $a$ of slope
+$\alpha_+$ with $\ell_b$ through $b$ of slope $\beta_-$. If
+$\ell_a(h)\ge\ell_b(h)$, the line of slope $\alpha_+$ through
+$(h,\ell_b(h))$ lies above $V$. Hence $D(\alpha_+)\ge0$. Equality
+would make a supporting line touch two vertices of $U$ and a vertex of
+$V$, contradicting general position. Thus $\tau<\alpha_+$ and the left
+contact is to the right of $a$. If $\ell_a(h)<\ell_b(h)$, the line of
+slope $\beta_-$ through $(h,\ell_a(h))$ lies above $U$. This gives
+$D(\beta_-)<0$, so the right contact is to the left of $b$.
+\end{itemize}
+The support functions justify the tests. The algorithm evaluates only
+neighbor slopes, orientations and the comparison at $h$.
+\end{proof}
+
+\begin{lemma}[Directional search for one bridge, \S8.2, implementation obligation]\label{lem:bridge-single-search}
+\lean{DCH.Merger.bridgeSearchTrace}\uses{def:merger-interface,lem:merger-remove}
+For positive-width chains in general position, implement the following
+trace contract for each requested bridge. Each iteration either certifies
+the support or moves one endpoint in a tested direction containing its
+true contact. Before the first bypass, ordinary steps move one input
+neighbor at a time outward from the event toward that contact. Each input
+can be departed from at most once on its chain during the search, including
+after a bypass. The loop takes constant actual work per move and one
+constant-cost terminal check.
+\end{lemma}
+\begin{proof}\uses{lem:bridge-crossing,lem:merger-navigation,lem:separated-direction}
+Start at the outer input neighbors of the crossing, or at the facing ends
+for a gap event. Their abscissas lie between the final contacts since the
+bridge spans the event and the starting inputs are adjacent to it on the
+respective sides. For a crossing strictly inside two nonparallel finite edges,
+\texttt{transverse\_sources} proves that the smaller incident slope owns the
+left contact. The left endpoint of its edge and the right endpoint of the
+other edge lie between the contacts and outside the respective opposite
+closures. For a crossing at a left end ray with its endpoint strictly above
+the other chain, \texttt{left\_end\_crossing\_bridge} finds the unique incoming
+mixed edge using a half-open span. The reflected theorem finds the outgoing
+edge at a right end ray. At a crossing on a vertical end ray one starting vertex
+may lie at the event abscissa. Keep an ordered interval of possible contact
+indices on each chain. Restrict the left color to its prefix up to the initial left candidate
+and the right color to its suffix from the initial right candidate. The
+theorem \texttt{event\_search} constructs these two chains from the input
+vertex lists and checks their neighbor records. For a transverse crossing,
+a crossing on either vertical end ray, and a gap between disjoint nonempty
+domains, the event-specific theorems initialize the walk at the facing
+inputs. With no three collinear inputs the terminal pair equals the full
+union edge.
+Lemma~\ref{lem:separated-direction} supplies the direction using their
+one-sided neighbor data. After a directional test, discard the current
+index and everything on its ruled-out side from the admissible interval.
+Compute the support tests on the fixed subchains throughout the search. A finishing pair must satisfy
+the adjacent-edge support inequalities at both inputs.
+
+Follow the prose at lines 3804--3808 of \texttt{topdown.tex}. At a current
+candidate $s$ whose test prescribes a move, use a directed bypass $(s,t)$
+only if $t\ne s$ is a live input on the same chain in that direction and is an admissible
+next candidate of the remaining search interval. Otherwise step to the
+appropriate input neighbor. Read a stored bypass only in its recorded
+direction. A jump can overshoot the true contact. The next test at $t$ can
+prescribe a step back toward it. Lines 53--57 of \texttt{pseudocode.tex}
+advance to a neighbor and check that newly reached vertex for a bypass.
+The source itself may be the true endpoint, so it requires a fresh
+directional test. An admissibility guard requires the protected
+scan argument below to cover any jump it declines.
+
+In the concrete record implementation, use the two admissible interval
+bounds to prevent a forward jump or backward step from reentering discarded
+indices. Strict decrease in the sum of interval sizes yields termination.
+The finite pointer program of
+Lemma~\ref{lem:native-bridge-walk} uses the two original source threads.
+The facing addresses clip their prefix and suffix and provide the
+divider without constructing a new list. A bounded lookup can return a
+target outside that clipped view. Its abscissa then fails the same
+inclusive-window comparison that rejects an inadmissible interior jump.
+\end{proof}
+
+\begin{lemma}[Native search on the original source threads]\label{lem:native-bridge-walk}
+\lean{DCH.Merger.BridgeEvent,DCH.Merger.BridgeEvent.sources,DCH.Merger.Physical.BridgeCode.installed_event,DCH.Merger.Physical.BridgeCode.fullTables,DCH.Merger.Physical.BridgeCode.native_search_budget}\leanok
+Given a transverse crossing, vertical end event or separator gap
+with a witness identifying its mixed edge of the union,
+give the machine the original facing shell pointers, both source headers, and
+the four heads of the saved directed bypass lists. Suppose each list
+comes from a geometrically separated collection of at most twelve
+live directed pairs on that source. In general position the program
+writes the correct incoming mixed edge on its stable right handle,
+without allocation. The instruction bound is affine in the number
+of departed inputs. For distinct final edges sharing a replacement
+table of at most twelve pairs, the sum of the bounds is
+$O(|E|+|V|)$, where $V$ is the set of all inputs actually departed.
+\end{lemma}
+\begin{proof}\uses{lem:separated-direction,lem:bridge-multiplicity}\leanok
+The event and its associated edge are hypotheses. The four constructors
+give the two source vertices and place them in the edge span.
+Two shell-to-base reads supply the divider. The program keeps both window
+ends as pointers, evaluates the support tests using its two candidates
+and their incident edges, and advances to an eligible target or neighbor.
+The source records have distinct addresses in increasing abscissa order.
+For an exterior target the bound comparison agrees with restricting
+the mathematical table to the event window. The directional loop and
+the final two backlink reads followed by a write have explicit instruction traces.
+Sum the departure counts by input. The bound on the number of searches at
+one input is fourteen, including searches that overshoot a contact.
+\end{proof}
+
+\begin{lemma}[Saving a directed bypass]\label{lem:native-bypass-save}
+\lean{DCH.Merger.Physical.BridgeCode.addBypass_run}\leanok
+Given the two surviving source shells, a finite program compares their
+abscissas, allocates one private record, and prepends their two addresses
+to the correct one of the four directed directories. The other heads
+are preserved and the instruction count is constant.
+\end{lemma}
+\begin{proof}\uses{lem:native-bridge-walk}\leanok
+Read the base coordinates through the two shells. The allocation and
+three field stores establish the head link, source and target.
+\end{proof}
+
+\begin{lemma}[Searches needed by a public splice]\label{lem:public-bridge-requests}
+\lean{DCH.Merger.Physical.BridgeCode.tag_cover,DCH.Merger.Physical.BridgeCode.finite_partner_unique,DCH.Merger.Physical.BridgeCode.scheduled_coverage,DCH.Merger.Physical.BridgeCode.requests_card,DCH.Merger.Physical.BridgeCode.activeTag_iff,DCH.Merger.Physical.BridgeCode.assigned_facing,DCH.Merger.Physical.BridgeCode.finite_search_injective,DCH.Merger.Physical.BridgeCode.ray_search_budget,DCH.Merger.Physical.BridgeCode.sparse_incoming,DCH.Merger.Physical.BridgeCode.RequestQueue.scheduled_queue,DCH.Merger.Physical.BridgeCode.replacement_search_budget}\leanok
+Suppose the old and new source colors are disjoint and in general
+position and the removed visible coordinate disappears. Every mixed
+predecessor needed by the local publication is the partner of a newly
+emitted tag, a retained tag on an old edge incident to the deletion,
+or the bridge across a gap separating the entire sources. At most
+$2|L|+20$ tags are requested. Comparing a tag against the two old guard
+abscissas decides whether its assigned edge ends inside the splice
+or at its right guard. Each genuine selected tag determines two facing source vertices for the native search. Transverse records have distinct partner edges. The four side-ray searches together depart any input at most four times. Clearing that guard and installing precisely
+these mixed edges restores every incoming public link.
+\end{lemma}
+\begin{proof}\uses{lem:native-bridge-walk}\leanok
+On the overlap of the source domains, opposite roof signs give a
+finite intersection. A reversed endpoint sign gives the correctly
+oriented vertical ray. Its half-open span distinguishes the two edges
+at a shared event column. A mixed edge owns at most one transverse
+crossing, since the left source becomes strictly higher immediately
+before each such crossing and cannot do so again on the same edge.
+Thus each old edge incident to the deleted point adds at most one
+finite tag, and there are at most four side tags. A retained partner of
+a surviving old edge stays on that edge. Only the differing tags and
+partners of incident edges can supply changed public links.
+Given both streams of requested tags with distinct labels and addresses,
+the scheduler links exactly the qualifying rows in at most $80|L|+811$
+instructions. Every required edge has a queued partner or crosses a
+horizontal gap. For searches sharing at most twelve directed bypasses,
+the total search bound is $O(1+|L|+|V|)$, where $V$ consists of the
+distinct input points departed by those searches.
+\end{proof}
+
+\begin{lemma}[Multiplicity of bridge-search movements in one replacement]\label{lem:bridge-multiplicity}
+\lean{DCH.Merger.BridgeRuns.Valid,DCH.Merger.bridgeMoveMultiplicity,DCH.Merger.executedRuns_valid,DCH.Merger.firstJump_spec,DCH.Merger.ExecutedSearch.departed_nodup}\uses{def:hull,def:gp}\leanok
+Fix a replacement in general position and its directed bypass set $P$.
+Process each distinct final bridge at most once. Assume that ordinary
+runs stay within their closed bridge spans, a first jump departs
+strictly inside its span, and no run departs the same input twice.
+Then at most $|P|$
+searches use any bypass, and each input is charged for at most $|P|+2$
+endpoint departures across all searches.
+\end{lemma}
+\begin{proof}\uses{lem:chain}\leanok
+Call a search exceptional if it takes a bypass. Until its first jump each
+candidate stays in the closed horizontal span of its own final bridge.
+At a first jump its source is strictly short of its own final endpoint
+in the tested outward direction. It is also distinct in abscissa from the
+opposite final endpoint, by disjointness of the two input chains and
+general position. Thus the source lies in the \emph{open} final span.
+Distinct final bridges are edges in one ordered vertex chain, so their
+open horizontal spans are disjoint. Mapping each exceptional search to
+its first directed bypass is injective. Later jumps may leave that span.
+The theorem \texttt{firstJump\_spec} follows the direction tests and
+window checks in the executed recurrence to locate the first accepted
+jump. The theorem \texttt{executedRuns\_valid} derives both span assertions
+and the absence of repeated input departures for each represented search.
+It applies to a family indexed by distinct final union edges with jumps
+drawn from the replacement's common table.
+
+For a search making no jump, every departure is in the closed final span.
+An abscissa belongs to at most two such spans, counting a shared hull
+vertex. The per-search departure hypothesis gives at most two charges
+there. An exceptional search adds at most one departure of that input,
+wherever its later jumps land. Count an iteration against the endpoint
+that moves. Its constant number of comparisons may read the stationary
+endpoint many times over the whole search. Terminal checks are charged
+once per search.
+\end{proof}
+
+\begin{lemma}[Bridge work in the physical merger]\label{lem:physical-bridge-work}
+\lean{DCH.Unified.Merger.TaggedBridgeSearch.ptrBridgeSearchTagged_sound_uniform,DCH.Unified.Merger.PhysMergerFinal.Cost.pairsSet_card,DCH.Unified.Merger.PhysMergerFinal.Cost.budget_card,DCH.Unified.Merger.PhysMergerFinal.Cost.total}\uses{def:cert-potential,def:merger-interface}\leanok
+For a represented tagged search with valid separated windows and a
+bridge target for all sufficiently small perturbations, the routine
+returns the two contact pointers with constant cost per test plus a
+fixed overhead and preserves the heap. Given certified results for
+distinct final edges in a repair, their total number of departures is at
+most $14(k+26+|D|)$, where $k$ is the fresh packet length and $D$
+is the union of the two sets of inputs outside the packet that lose phase credit.
+\end{lemma}
+\begin{proof}\uses{lem:fixed-merger-predicates,lem:separated-direction,lem:bridge-multiplicity}\leanok
+The tagged comparisons agree with each geometric direction test for
+all sufficiently small parameters. The pointer loop therefore realizes
+the same search on both source chains. The saved table has at most six
+pairs on each of the two sides. Each departed vertex lies among the fresh inputs,
+at most twenty-six boundary exceptions, or the credit losses.
+Apply Lemma~\ref{lem:bridge-multiplicity} to each vertex of this union
+and sum, counting at most $12+2$ departures per vertex.
+\end{proof}
+
+\begin{lemma}[Which bridge-search movements release credit, \S8.2, geometric obligation]\label{lem:bridge-charge-eligible}
+\lean{DCH.Merger.bridgeMoveCredit}\uses{lem:merger-remove,lem:bridge-single-search,def:cert-potential}
+Up to a constant number of setup or boundary charges per search and per
+old bypass, every moved-from input is in $L$, is newly locally outside,
+or was previously hidden by a bridge and is now visible on the union hull.
+\end{lemma}
+\begin{proof}
+On one searched chain, store each directed bypass under its tested source and orientation. The theorem \texttt{separated\_of\_edges} derives separation of the jumps from distinct old union edges whose closed spans contain the source and target. The concrete list lookup takes at most $|P|$ probes. For a search approaching the source from its equality side with the target still admissible, \texttt{departures\_after\_contact} proves that an actual departure in the protected interior lies between the true contact and the old target. The window proof includes the return after an overshoot and runs in both orientations.
+
+The theorem \texttt{hidden\_outside\_bridge} locates an old union edge with endpoints owned exclusively by opposite inputs above each old strict vertex outside the partner closure and hidden from the union. On such a bridge, \texttt{bridge\_outer\_left} and \texttt{bridge\_outer\_right} derive the polarity throughout the protected span from the common supporting slope and the locally outside source.
+
+On the unchanged input chain, a surviving old bridge endpoint stays visible when the opposite closure shrinks. Between it and a new visible contact, every strict vertex of a locally outer subarc is visible by \texttt{exposed\_arc}. Supporting lines at its bounding visible contacts control partner inputs outside the slab. The old polarity controls those inside it. The theorem \texttt{bridge\_arc\_credit} derives the exact hidden-to-visible credit change from an old union edge and the polarity on this subarc. On the edited chain, \texttt{unchanged\_neighbors\_visibility} shows that an old vertex with its two incident links intact has the same union visibility, using its unchanged supporting slope interval. The directional trace and these geometry results combine in \texttt{edited\_arc\_skipped} and \texttt{unedited\_arc\_credit}.
+
+When the domains overlap, \texttt{bridge\_spans\_crossing} finds a boundary equality within each mixed edge. The argument includes the vertical rays at the ends of the common domain. On an unchanged protected arc, \texttt{no\_equality\_in\_protected\_arc} excludes new events from its strict interior. A search that starts beyond the old target with its true contact on that side stays there by \texttt{far\_departures}. For a deleted contact, \texttt{left\_neighbor\_barrier} and its reflection derive this contact bound from the surviving opposite endpoint and the unchanged links strictly beyond the splice neighbor.
+
+The theorem \texttt{departure\_span\_or\_jump} places each departed index on the interval from its start to its true contact or in a saved jump interval, including after arbitrarily many jumps. For real crossing and virtual gap records, \texttt{arc\_outside} proves strict local outsideness on the ordinary arc, and \texttt{covers} locates the old outside vertices in the two saved source intervals. Within the open span of a changed public bridge, \texttt{local\_ordinary\_charge} shows that an ordinary departure either releases a surfacing credit or lies strictly under an old mixed edge incident to the removed vertex. The old surviving-edge alternative is excluded by the splice. The start exclusion \texttt{starts\_avoid} applies even at coincident boundary columns. Lemma~\ref{lem:public-bridge-requests} describes the relevant events and Lemma~\ref{lem:native-bridge-walk} identifies the physical lookup with its restriction to the search view. Maintaining the addressed event queue and proving the historical charge for every clipped view and bypass overshoot remain open.
+\end{proof}
+
+\begin{lemma}[Bridge search with bypasses, \S8.2]\label{lem:merger-bridge-search}
+\lean{DCH.Merger.bridgeSearch}\uses{lem:merger-remove,lem:merger-aggressive}
+For every changed equality and surviving event whose bridge endpoint was invalidated, install the common upper support above that event and reconstruct its endpoint links. Across the positive-width searches of one replacement, the total work is bounded by a constant times one plus the numbers of replacement vertices, newly outside vertices and formerly bridge-hidden vertices newly exposed on the merged hull.
+\end{lemma}
+\begin{proof}\uses{lem:bridge-single-search,lem:bridge-multiplicity,lem:bridge-charge-eligible,lem:bridge-crossing}
+Use the union of the two lists of required event identities in the final
+loop of \texttt{replace}, suppressing duplicate requests for an event
+before starting the searches. Transverse tags have distinct partner
+edges, and the side-ray searches have bounded multiplicity.
+A new relevant crossing lies on the replacement
+edges or their two end rays. Each straight piece contributes at most two
+transverse boundary intersections with the opposite convex closure.
+Together with the constant number of old damaged events and a possible
+gap event, this pays for $O(1+|L|)$ setups, terminal checks and bridge
+link writes. The preparation lemma gives $|P|\le12$. Apply the movement
+multiplicity bound to the eligible input identities. A constant scaling
+of their budgets pays for all departures. Lemma~\ref{lem:public-bridge-requests}
+bounds the tagged searches given the request streams. Repair must still
+produce these streams, handle the horizontal gap and charge all distinct
+departed points to the allowed changes.
+\end{proof}
+
+\begin{lemma}[Reporting and space, \S\S3.1, 7.2, 8.1]\label{lem:merger-report}
+\lean{DCH.Merger.LegalReplace.retained_coordinate,DCH.Merger.LegalReplace.survivors,DCH.JoinDelete.chain_splice,DCH.Merger.Publish.publish_replacement,DCH.Unified.PhysMerger.live_space}\uses{def:merger-interface}\leanok
+Every old visible vertex other than the pivot $r$ remains visible.
+If $r$ remains in the union, the visible list is unchanged and the
+report is empty. Otherwise the vertices strictly between the old
+neighbors of $r$ in the new list are exactly $L'$, in order. End markers
+stand for absent neighbors. With the routing and endpoint registers
+restored, reporting takes $O(1+|L'|)$ work. The physical merger retains
+$O(1+|A|+|B|)$ records.
+\end{lemma}
+\begin{proof}\uses{lem:spine-case}\leanok
+When $r$ remains on either side, all old points persist. The shrinking
+condition forces equality of upper closures. Otherwise write the old
+visible list as a prefix, the pivot and a suffix. Shrinking preserves
+each surviving strict upper vertex. Outside the old gap, edges between
+successive surviving vertices still support the new upper closure.
+Thus the new list is the same prefix, the ordered difference, and the
+same suffix. The reporting program starts at the suffix boundary with
+an empty output register and walks back to the prefix boundary,
+prepending each locator. It takes at most $9|L'|+1$ steps and at most
+$|L'|$ additional records. The live-space bound follows from the
+representation invariant of the physical merger.
+\end{proof}
+
+\begin{lemma}[Amortized composition, \S\S7.3, 8.1, 9]\label{lem:merger-amort}
+\lean{DCH.Unified.PhysMerger.replace_runs}\uses{def:merger-interface,def:cost}\leanok
+For one legal replacement, actual work plus the change in a nonnegative merger potential is at most $K(1+|L|+|L'|)$ for a uniform constant $K$.
+\end{lemma}
+\begin{proof}\uses{lem:spine-case}\leanok
+Use the stored credit of the physical merger in Lemma~\ref{lem:spine-case}.
+For either choice of side, the call restores the representation, preserves
+the surviving visible locators and returns the ordered difference $L'$.
+Its work $t$ and the new credit satisfy
+$t+\Phi'\le\Phi+C(1+|L|+|L'|)$ with one constant for every represented
+input. The credit is a natural number. Each call starts with the exact
+credit returned by the preceding call.
+\end{proof}
+
+\begin{lemma}[Gaps in a consecutive block of selected records]\label{lem:selected-gaps}
+\lean{DCH.MarkerGap.selected_core}\uses{def:point-cert}\leanok
+Take a consecutive block of a maximal disjoint family of point
+certificates. Suppose the inner vertices between any two selected
+origins in this block are interior to the opposite clipped closure.
+The distinct marker columns admit gap witnesses with pairwise disjoint
+open slabs containing no marker of the block.
+\end{lemma}
+\begin{proof}\uses{lem:shadow-prefix}\leanok
+Order the exits of the selected origins and discard repeated columns.
+Two successive exits of one origin give its point witness. Between
+distinct successive origins, maximality and the prefix and suffix
+tests give adjacent inner vertices at the color change and hence the
+tangent witness. The construction covers the selected block. Its two
+exterior ends require separate boundary arguments.
+\end{proof}
+
+\begin{lemma}[Initial finite streaks and physical incidence links]\label{lem:finite-streak-cuts}
+\lean{DCH.Merger.Overlay.initialFinite_correct,DCH.Merger.Overlay.meetings_correct,DCH.Merger.Overlay.opens_ordinary,DCH.PointCertificate.first_slab,DCH.PointCertificate.last_slab,DCH.Merger.Incidence.initialize_links,DCH.Merger.Incidence.bracket_partition}\leanok
+For two legal input chains, the ordered finite edge intersections give
+ordinary streaks between successive transverse crossings. On each streak
+whose left endpoint opens strictly on the two generating edges and whose
+right endpoint lies strictly on an inner edge, the constructed shortcuts
+are effective, conservative and pairwise disjoint. Four consecutive supported
+segments in the streak contain an equality point or an exit of a selected
+ray. The sweep takes at most $40(|A|+|B|)+1$ charged operations for one
+polarity. If the first or last inner vertex lies strictly inside the outer
+region, the corresponding extreme selected extent reaches that vertex's
+column. The clipped frontier beyond that column has an exterior-slab witness.
+\end{lemma}
+\begin{proof}\uses{lem:selected-gaps,lem:shortcut-allowed}\leanok
+Retain both generating edges when the overlay emits a contact. Their slopes
+give the roof ordering immediately to the right of an ordinary crossing.
+Continuity extends the ordering to the next contact. A forward pass assigns
+the selected origins to the streaks. A second pass reads the outer vertices
+in the resulting marker gaps and emits the extreme eligible chord in each.
+At an extreme inner vertex, the missing neighbor supplies a vertical ray.
+Maximality forces its candidate interval to overlap a selected interval.
+For physical incidence, a fixed pointer program consumes $m$ ordered marker
+cells and $n$ vertex cells and records both neighbors at each marker.
+It executes at most $9(m+n)+1$ instructions and allocates no cells.
+\end{proof}
+
+\begin{lemma}[Directed crossing streams and real streak endpoints]\label{lem:real-streak-events}
+\lean{DCH.Merger.Overlay.events_cover,DCH.Merger.Overlay.events_nodup,DCH.Merger.EventLinks.direction_spec,DCH.Merger.EventLinks.initialize_geometry,DCH.Merger.Overlay.realBands_spec,DCH.Merger.Overlay.initialReal_correct}\leanok
+For disjoint inputs in general position the two input chains determine
+every real crossing, including contacts with a vertical side. A singleton above the opposite roof whose abscissa lies strictly between opposite vertices contributes both directed side records. Each
+tagged record occurs once and is attributed to a unique mixed edge of the union. Given the linked
+cells of the computed stream and the union, one pointer sweep writes both
+endpoint addresses in at most $9(e+v)+1$ instructions for $e$ directed
+events and $v$ visible vertices, with no allocation.
+
+For one choice of inner chain, the algorithm enumerates precisely the
+positive-width intervals between successive finite or outer-side crossings
+on whose interior that chain is strictly lower. It constructs maximal
+selected records and disjoint, locally safe shortcuts on these intervals.
+Every four consecutive nonvertical segments there satisfy the marker
+condition. The construction uses at most $50(|A|+|B|)+36$ charged visits.
+\end{lemma}
+\begin{proof}\uses{lem:finite-streak-cuts,lem:bridge-link-publication}\leanok
+Insert the at most four side events into the already ordered overlay.
+Reverse and negate the coordinate for the left-side sweep to obtain its
+half-open endpoint convention. At a finite crossing, compare the slopes
+of the two departing edges. At an outer-side crossing, compare the
+inner roof with the tip. Continuity and completeness of the overlay
+propagate the strict inequality up to the next crossing. Sweep the selected
+records and the outer vertices once over the resulting ordered intervals.
+\end{proof}
+
+\begin{lemma}[Initial shortcuts at an interior extreme]\label{lem:virtual-streak-cuts}
+\lean{DCH.Merger.Exterior.initialize_correct,DCH.Merger.Exterior.initial_clipped_records,DCH.Merger.Exterior.shorten_enclosed,DCH.Merger.Exterior.extreme_gate_inside}\leanok
+For nonempty inner input and disjoint legal chains in general position, the initialization includes a mixed real and virtual end when a genuine gate exists and the inner
+chain's extreme vertex is strictly inside the outer hull. When the inner
+chain is contained entirely in the outer interior, both virtual ends are
+included. Every issued shortcut is effective and locally conservative;
+their extents are pairwise disjoint. Four consecutive nonvertical segments
+in a processed streak contain a genuine equality or selected-ray exit
+on one of the two middle segments. Both virtual tips are excluded from
+this witness unless a genuine marker lies there. All processed streaks
+use the same final clipped chain. The bound per polarity is
+$64(|A|+|B|)+54$ charged operations. Computing the exact ordered vertices of the clipped chain raises this bound to $68(|A|+|B|)+55$. The same selected origins and both numerical ray exits form a maximal family after all these cuts.
+\end{lemma}
+\begin{proof}\uses{lem:real-streak-events,lem:selected-gaps,lem:retain-exits}\leanok
+Use the two extreme inner vertices and the first and last computed gates
+to determine which external bands to include. A change of roof ordering
+inside any such band would create another overlay event. Maximality places
+a selected record on the correct side of the real equality, and its extreme
+ray supplies the exterior slab. A monotone sweep visits all resulting gaps.
+The two middle segments are strictly inside the horizontal range of the
+outer chain, so its extreme tips cannot produce a spurious spacing witness.
+\end{proof}
+
+\begin{lemma}[Physical construction of the visible union]\label{lem:physical-visible-union}
+\lean{DCH.Merger.Physical.StaticCreate.create_visible,DCH.Merger.Physical.UnionScan.run,DCH.FingerTree.Code.Link.sequence_runs}\leanok
+Given the public creation packets of two legal upper chains with $n$ input
+occurrences, one fixed pointer program returns precisely the upper vertices
+of their union in increasing order. Each output locator points to an
+original base at its reported coordinate. Shared coordinates and reused
+bases are allowed. The call takes at most $72n+24$ instructions, peaks at
+at most $3n$ records, and retains at most $2n$ after the caller removes its
+output list. Both original source lists survive.
+\end{lemma}
+\begin{proof}\uses{def:merger-interface,def:cost}\leanok
+The first loop merges two ascending input lists into a descending thread
+in their own cells. The second loop pops nonconvex turns, using real
+arithmetic and pointer comparisons, and resolves equal abscissas by height.
+Each pop removes an earlier push. Two short loops reverse-thread the hull
+and transfer its locators in geometric order. The linking proof accounts
+for each instruction and intermediate heap across subroutine boundaries.
+\end{proof}
+
+\begin{lemma}[Local report on stable two-source handles]\label{lem:native-hull-report}
+\lean{DCH.Merger.Physical.BridgeCode.saveGuards_exec,DCH.Merger.Physical.BridgeCode.pubStart_exec,DCH.Merger.Physical.BridgeCode.removed_report,DCH.Merger.Physical.BridgeCode.stitch_initial,DCH.Merger.Physical.BridgeCode.initialize_packet}\leanok
+At creation a linear native pass over the returned locator packet initializes the public predecessor, successor, visibility and mixed-edge fields without allocating further records. Before a visible coordinate is removed, its stable locator supplies the
+left and right guards. Given the repaired source threads and incoming
+mixed edges, one finite program returns the new vertices in increasing
+order and restores both directions of the public hull. Its work is
+$O(1+k)$ and its peak overhead is at most $k$ records, where $k$ is the
+report length. Shared source coordinates and vertical endpoint ties are allowed.
+\end{lemma}
+\begin{proof}\uses{def:merger-interface}\leanok
+Starting at a right guard uses its repaired mixed predecessor or its
+source predecessor. At a missing guard, compare the two source tails
+lexicographically, with null tails below every point. Traversing to the
+left guard and prepending locators gives precisely the splice report.
+A second pass over this same packet sets its stable predecessor, successor,
+and visibility fields, including both guard links. Releasing the transferred
+packet leaves the new public hull in the shared storage.
+\end{proof}
+
+\begin{lemma}[Constructing mixed bridge links and publishing an arc]\label{lem:bridge-link-publication}
+\lean{DCH.Merger.initialBridges_correct,DCH.Merger.initialBridges_linear,DCH.Merger.BridgeTable.initialize_bridge_fields,DCH.Merger.Publish.publish_replacement}\leanok
+Two scans of the source lists mark left and right membership on the
+computed union chain. They identify exactly its incoming edges whose
+predecessor is absent from the destination's chosen source. At a shared
+coordinate the destination uses its left source. Given the marked cells
+and their source predecessors, a pointer-machine pass installs the
+corresponding mixed-edge pointers in at most $10v+1$ instructions for $v$
+visible cells. It allocates no records. Given repaired links and the
+surviving guards of a deleted visible coordinate, the publication program
+returns the ordered report of $k$ fresh locators in at most $9k+1$
+instructions with at most $k$ additional live cells.
+\end{lemma}
+\begin{proof}\uses{def:merger-interface}\leanok
+A monotone scan advances either an input or a union vertex on each
+comparison. The bridge pass retains the preceding union address for each
+source from which that address is absent. At a shared vertex the two
+membership flags are tested independently. The reporting program chooses
+the incoming bridge pointer when present and otherwise follows the
+source predecessor. Convexity shows that this is the previous union
+vertex in both cases. The exact splice decomposition identifies the
+visited vertices, and prepending their locators produces increasing order.
+Releasing the transferred list recovers the entire incoming heap.
+\end{proof}
+\begin{lemma}[Static routing from caller packets]\label{lem:static-routing}
+\lean{DCH.Merger.Physical.StaticRouting.create_routing,DCH.Merger.Physical.SourceRows.prepare,DCH.Merger.Physical.SourceRows.walk}\leanok
+For disjoint legal source chains, the creation packet and its visible
+report supply all addresses needed to initialize the routing structure.
+The visible scan and three pointer-machine calls together use at most
+$89n+27$ instructions, with $n=|A|+|B|$. The first call peaks at $3n$
+records and each subsequent call uses at most $2n$ records. All reported
+locators still dereference to their original caller bases.
+\end{lemma}
+\begin{proof}\uses{lem:physical-visible-union,lem:bridge-link-publication}\leanok
+Follow the two original packet heads to write each source predecessor and
+both source bits. Follow the first returned locator through the visible
+chain to install its mixed edges. Disjointness identifies a unique source
+shell for each coordinate. The resulting routing invariant determines the
+union predecessor of each visible vertex.
+\end{proof}
+
+\begin{lemma}[Native links from tagged crossings to caller locators]\label{lem:native-partners}
+\lean{DCH.Merger.Physical.create_tables,DCH.Merger.Physical.CreationTables.unique_record,DCH.Merger.Physical.NativePartners.both,DCH.Merger.Physical.EventPacket.correct,DCH.Merger.Physical.ShellIncidence.initialize_native,DCH.Merger.Physical.BridgeCode.EventIndex.build_tables,DCH.Merger.Physical.BridgeCode.EventIndex.incident_heads}\leanok
+The two directional event streams can be materialized in at most
+$n+4$ fresh records for $n$ source vertices. On the forward and backward
+visible threads returned by public creation, two pointer sweeps write
+the actual union locators of each event's mixed edge. Each genuine tagged crossing has exactly one linked row in its sweep direction. With $v$ visible
+vertices, the sweeps together take at most $12(n+2v)+50$ instructions.
+All previous records survive, including the pointers written by the first
+sweep. Starting from disjoint caller packets in general position, the visible-union call, three routing calls and the two partner sweeps together use at most $125n+77$ instructions. The resulting heap contains at most $3n+4$ records. Event generation and packet construction are separate list algorithms.
+Given these tables and one initially empty extra field per record, a
+further pass indexes event rows by the right endpoint of their partner
+edge in at most $18e+11$ instructions for $e$ rows. Given a visible
+vertex locator and its saved public successor, four instructions return
+the heads of the two lists for its incident edges. Together the lists
+contain at most six rows.
+\end{lemma}
+\begin{proof}\uses{lem:static-routing,lem:real-streak-events}\leanok
+Each fresh event row stores a comparison key and the next event pointer.
+The program dereferences the shell and its caller base to read a vertex
+abscissa. For a left-side event it follows the reverse thread and negates
+the abscissa. The half-open search then writes two shell addresses.
+\end{proof}
+
+\begin{lemma}[Physical replacement of a source range]\label{lem:physical-source-splice}
+\lean{DCH.Merger.Physical.SourceSplice.public_source,DCH.Merger.Physical.SourceSplice.Thread.replace}\leanok
+Suppose a source header records its two extrema, and its input shells carry both source neighbors and their caller base addresses. Given the source shell of the deleted occurrence and the public replacement packet of length $k$, a fixed pointer program restores the two complete source threads in at most $7k+21$ instructions. It preserves the base address of every retained occurrence and installs the actual supplied bases, including valid reused ones. Its peak heap is at most the input state size plus $2k$ marshalled records.
+\end{lemma}
+\begin{proof}\uses{def:merger-interface,def:cost}\leanok
+Read the predecessor and successor from the old shell. A forward traversal of the packet stores its predecessor links and source flags. Patch the two adjacent arcs, using a field of the header when a neighbor is absent. The same header can receive both writes when the result is empty. The old shell and the two guard addresses remain available for the following geometric repair. This prefix covers replacement of one source occurrence. For a shared coordinate the caller's visible locator still has to be routed to the designated source shell.
+\end{proof}
+
+\begin{lemma}[Public replacement against an empty opposite source]\label{lem:solo-public-replacement}
+\lean{DCH.Merger.Physical.SoloRemoved.public_call,DCH.Merger.Solo.edit_geometry,DCH.Merger.Solo.retain_one,DCH.Merger.Program.evaluation_unique}\leanok
+Suppose the opposite source is empty, the deleted coordinate is absent from the replacement list $L$, and the visible locator is its source shell. From the public packet the machine returns exactly the new visible locators in increasing order. It restores the source header, both directions of all source links, and the actual base pointer of every occurrence. For $k=|L|$, the call takes at most $14k+30$ instructions. The peak heap has at most $3k$ more cells than before marshalling, and the final heap has at most $2k-2$ more cells.
+\end{lemma}
+\begin{proof}\uses{lem:physical-source-splice,def:merger-interface,def:cost}\leanok
+With the opposite source empty, both hulls equal the canonical input chains before and after the edit. Strict order makes every insertion new, so the ordered report is $L$. Release the removed shell and base, walk backwards from the last inserted shell to the old predecessor, and prepend each visited locator to the report. The caller removes the temporary report spine. Determinism of the instruction semantics and of output decoding gives the same result for every completed evaluation. For arbitrary opposite sources a separate geometric lemma proves that an edit reinserting its removed coordinate $p$ must have $L=[p]$.
+\end{proof}
+
+\begin{theorem}[Public merger with an empty opposite source]\label{thm:single-source-machine}
+\lean{DCH.Merger.Physical.SoloMachine.create,DCH.Merger.Physical.SoloMachine.replace,DCH.Merger.Physical.SoloMachine.Rep.stored,DCH.Merger.Physical.SoloMachine.Rep.deref,DCH.Merger.Physical.SoloMachine.Rep.valid,DCH.Merger.Physical.SoloMachine.Rep.live}\leanok
+There is one fixed pointer program implementing creation and every subsequent legal replacement when at least one initial source is empty. It satisfies the public stable-locator, caller-base, exact-report, and retained-space conditions. With $n$ initial occurrences, creation takes at most $14n+26$ instructions and visits at most $3n+1$ heap records at any one time. With $n$ occurrences before a replacement and $k=|L|$, replacement takes at most $14k+44$ instructions and has peak at most $2n+3k+1$ records.
+\end{theorem}
+\begin{proof}\uses{lem:solo-public-replacement,def:merger-interface,def:cost}\leanok
+Creation reads the source roots, stores its extrema in a new header, threads the input in both directions, and publishes in increasing order. Every legal edit acts on the represented side. The program compares the first supplied coordinate with the edited one, reading their actual base records. The retained-coordinate branch keeps the old locator and installs the caller's new base. It releases the old base precisely when a different base replaces it. The other branch uses the preceding lemma. The representation restored after either branch validates the next invocation.
+\end{proof}
+
+\begin{lemma}[Stable union locators for shared coordinates]
+\label{lem:machine-shared-handles}\lean{DCH.Merger.Physical.SharedHandle.Alignment.build,DCH.Merger.Physical.SharedHandle.route_splice,DCH.Merger.Physical.SharedHandle.reconcile_run,DCH.Merger.Physical.SharedHandle.preferred_old}\uses{def:merger-interface}\leanok
+Two sorted input chains with $N$ total physical occurrences admit a joint
+locator table in at most $27N+11$ pointer instructions and $N$ further
+records. The two projections recover the ordered input shells, with one
+distinct public handle per coordinate. The two caller bases at a common
+coordinate may agree or differ.
+\end{lemma}
+\begin{proof}\leanok
+Advance both source pointers at coincident heads and allocate a single
+handle with two occurrence pointers. At equal abscissa and unequal
+ordinates, take the left source first. Each shell stores a backlink to
+its handle. The handle stores the directory and a caller base. On edit,
+a fixed routine selects the requested source shell and splices the packet
+in at most $7|L|+30$ instructions, restoring the directory and handle.
+After the occurrence pointers have been updated, reconciliation retains
+the original base if either input still owns it. It retires the handle
+when both occurrences are absent.
+\end{proof}
+
+\begin{lemma}[Public report from two updated source threads]\label{lem:two-source-refresh}
+\lean{DCH.Merger.Physical.HullRefresh.run,DCH.Merger.Physical.VisibleFlags.run,DCH.Merger.Physical.VisibleFlags.mark_all}\leanok
+Suppose the directory identifies both updated source threads and each occurrence names its stable handle. Its handle records the old visibility bit and its directory. For a nonempty new hull a fixed pointer program computes the union hull, marks every new visible handle, and returns exactly the newly visible handles in increasing order. Coincident input coordinates may name the same handle. With $N$ input occurrences and $h$ vertices of the new hull, this scan takes at most $60N+18h+33$ instructions. Its peak heap exceeds the initial heap by at most the number of reported vertices, and after the caller consumes the report both input threads survive with their original heap size.
+\end{lemma}
+\begin{proof}\uses{def:merger-interface,def:cost}\leanok
+Read the two linked sources through the directory, merge by abscissa, and construct the upper chain with the orientation stack. Traverse its reversed thread, following each shell to its handle. When its old visibility flag is null, set it to the handle itself and prepend that handle to the answer. Distinct vertices on the returned chain have distinct handles. Output-node allocation and erasure commute with the permanent mark writes. Charging the full scan to a short replacement still requires avoiding work outside the repair slab.
+\end{proof}
+
+\begin{lemma}[Creation with two public source packets]\label{lem:public-two-source-create}
+\lean{DCH.Merger.Physical.SharedHandle.Creation.create,DCH.Merger.Physical.SharedHandle.Creation.Rep.stored,DCH.Merger.Physical.SharedHandle.Creation.Rep.deref,DCH.Merger.Physical.SharedHandle.Creation.Rep.valid,DCH.Merger.Physical.SharedHandle.Creation.Rep.live}\leanok
+For every legal pair of input chains and every allowed choice of caller bases, one fixed creation entry returns the entire visible upper chain in order. Each returned locator dereferences to a caller base at that point. The state retains both source threads, their original base identities, the locator directory, and a visibility mark for each coordinate. For $N=|A|+|B|$ the entry uses at most $112N+94$ instructions, $4N+3$ peak records and $3N+3$ retained records after the caller consumes the output.
+\end{lemma}
+\begin{proof}\uses{lem:machine-shared-handles,lem:two-source-refresh}\leanok
+Build both headers, align the two sources, and run the geometric publication pass. Test for two empty inputs before entering the nonempty scan. Each public handle names an actual occurrence with its own caller base. Shared coordinates project to the same handle in both sources.
+\end{proof}
+
+\begin{lemma}[Renewing a coordinate on the public two-source machine]\label{lem:two-source-retained}
+\lean{DCH.Merger.Physical.TwoSource.create,DCH.Merger.Physical.TwoSource.retained}\uses{lem:public-two-source-create,lem:machine-shared-handles}\leanok
+The same finite program supports arbitrary two-source creation and every legal replacement retaining its designated coordinate, on either side. The replacement costs at most 48 instructions, including dispatch, and returns an empty report. Every visible locator survives. Its old base survives whenever a current occurrence owns it. All other caller bases retain their identities, and the edited occurrence receives exactly its packet base. Every permanent record in the resulting state is covered by the two input chains, their union handles, and three headers. The state supports another such call.
+\end{lemma}
+\begin{proof}\leanok
+Shrinking and strict source convexity imply that the replacement packet is the singleton containing the old coordinate. The comparison reads both real coordinates through the handle and the packet. The native renewal preserves the source shell and the two source threads, recomputes the handle's preferred base, and frees the temporary shell. It frees the former base exactly when neither source retains it. A cover of the actual heap keys bounds retained space by $3(1+|A|+|B|)$.
+\end{proof}
+
+\begin{lemma}[Discovering and registering fresh occurrences]\label{lem:fresh-occurrence-registration}
+\lean{DCH.Merger.Physical.SharedHandle.Discovery.run,DCH.Merger.Physical.SharedHandle.Discovery.absent_run,DCH.Merger.Physical.SharedHandle.Discovery.packet_absent,DCH.Merger.Physical.SharedHandle.Partners.window}\leanok
+On a legal replacement removing the designated coordinate, all $k$ fresh input occurrences can be registered by their supplied caller bases. Starting at the opposite header, the program consumes $w$ opposite columns, stops at the first unneeded suffix, and uses at most $38k+6w+18$ instructions. A coincidence reuses the existing opposite handle, caller base and visibility mark. The program allocates exactly one handle for each previously absent coordinate. When the post-edit inputs are disjoint, a separate fixed entry uses the null fields of the marshalled packet and completes registration in $22k+13$ instructions, independent of the opposite chain length. Both entries restore the public arguments for the source splice.
+\end{lemma}
+\begin{proof}\uses{lem:public-two-source-create,lem:machine-shared-handles}\leanok
+Compare abscissae at the moving finger and compare ordinates in a common column. Every skipped column precedes all subsequent fresh points. A new coordinate cannot already occur elsewhere on the edited side, by strict input order after the splice. The opposite backlink therefore supplies its unique old owner when a match exists. The local-finger variant charges only columns it advances through; a uniform bound on that count in the intersecting case still requires certificate maintenance.
+\end{proof}
+
+\begin{lemma}[Complete linear-time two-source merger]\label{lem:linear-two-source}
+\lean{DCH.Merger.Physical.TwoSource.replace,DCH.Merger.Physical.TwoSource.removed,DCH.Merger.Physical.TwoSource.stored,DCH.Merger.Physical.TwoSource.deref,DCH.Merger.Physical.TwoSource.valid,DCH.Merger.Physical.TwoSource.live}\uses{lem:two-source-retained,lem:fresh-occurrence-registration,lem:two-source-refresh}\leanok
+For every legal pair of inputs, either source can be replaced repeatedly on the public finite program. Write $N=|A|+|B|$ and $k=|L|$. It returns precisely the newly visible handles, in increasing order, keeps every surviving visible handle and its former base whenever still owned, and satisfies the exact caller-base update relation. Every replacement takes at most $136(1+N+k)$ instructions and $5(1+N+k)$ peak records. The permanent state uses at most $3(1+N)$ records at current size $N$. Deleting a shared coordinate from one source with an empty replacement packet takes at most 78 instructions, independently of $N$. Equal coordinates, coincident caller bases, empty packets and empty resulting chains are included.
+\end{lemma}
+\begin{proof}\leanok
+The program registers fresh occurrences, splices the designated source, and retires the old shell, collecting a base or handle only when ownership ends. Both updated threads still point to their original records. The changed fields preserve the old visibility mark at every surviving coordinate. The geometric publication pass returns the ordered difference and reconstructs these marks for the next call. A cover of every allocated record proves live space after the caller consumes the output. If the other source still owns the coordinate, shrinking leaves the entire upper closure unchanged. The retirement routine returns the surviving base, and the program skips the geometric scan. The general bound allows a complete scan when the coordinate disappears. Theorem~\ref{thm:merger} requires output-sensitive amortization.
+\end{proof}
+
+\begin{lemma}[Damage from an actual public splice]\label{lem:splice-ray-damage}
+\lean{DCH.Merger.LegalReplace.splice_view,DCH.Merger.SpliceView.Valid.outside_clipped,DCH.Merger.SpliceView.Valid.changed_ray_bound,DCH.Merger.SpliceView.Valid.lost_equalities_bound,DCH.Merger.SpliceView.Valid.new_equalities_bound,DCH.Merger.LegalReplace.equality_damage,DCH.Merger.LegalReplace.tagged_damage,DCH.Merger.Physical.CreationTables.replacement_damage}\leanok
+Let a shrinking replacement remove its designated coordinate on the
+updated chain. For any family of clipping lines with disjoint old extents,
+at most eleven of the old, pairwise disjoint selected records on the
+opposite chain lose either ray exit from the new clipped frontier.
+The bound includes replacements at a vertical end.
+With disjoint inputs in general position, at most four old equality points
+disappear, including intersections with a vertical end ray. If the new inputs are also disjoint and in general position, at most $2|L|+6$ new equality points appear, where $L$ is the replacement list. Under these before-and-after hypotheses, for a legal edit to either source the two actual tagged streams lose at most twelve distinct records and gain at most $2|L|+14$. These are likewise the loss and gain bounds on the distinct labels of the linked machine rows before and after replacement. They include a change of tag at a surviving coordinate and an edit retaining the designated point.
+\end{lemma}
+\begin{proof}\uses{lem:limited-impact,def:merger-interface}\leanok
+The shared prefix and suffix of the actual splice agree outside its
+neighbor columns. At a surviving neighbor the old and new upper fibers
+agree. Inside the edit two retained edge pieces, with a vertical ray at
+a missing neighbor, cover the original frontier remnants. A clipping line
+active over an old edge is active at one of its two endpoint columns by
+affinity. Disjoint extents therefore leave at most three relevant shortcut
+lines on the two edges. The five-piece incidence count proves the bound.
+The opposite upper boundary meets either finite incident line in at most
+two points. Each opposite edge contributes at most one intersection
+abscissa by general position. Thus the intersection is finite, and the
+convex line-section theorem excludes a nontrivial interval. A missing
+neighbor contributes one vertical line whose abscissa differs from every
+opposite vertex. Its only possible intersection is the opposite roof. For a new crossing on a finite edge, its left endpoint belongs to the replacement list or one of its two guards: all other left endpoints retain their old successor. Each such edge contributes at most two points, and each of the two new end columns contributes at most one. There are at most four side records in either state. Any change to a finite tag at a surviving coordinate has a side record there in the other state. If the designated point survives in the replacement list, shrinking and retention force equality of the old and new edited closures.
+\end{proof}
+
+\begin{lemma}[Clipped columns around an interior replacement]\label{lem:physical-slab-budget}
+\lean{DCH.Merger.SpliceView.Valid.outside_vertex,DCH.Merger.SpliceView.AnchorOwners.columns,DCH.Merger.SpliceView.renewed_spaced,DCH.Merger.SpliceView.slab_columns}\leanok
+Suppose both neighbors of the removed occurrence exist and the renewed old marker set brackets their columns. Under aggressive spacing and disjoint cut extents, the new clipped hull has at most $6(|L|+2)+8$ strictly interior vertex columns between the nearest bracketing old markers. The bound uses the shortcut handles incident to the actual replacement and its two neighbors.
+\end{lemma}
+\begin{proof}\leanok
+Outside the edited columns the old and new clipped regions agree on an open neighborhood, so their extreme points coincide there. Each marker-free wing contains at most four clipped vertices by aggressive spacing. Every remaining vertex belongs to the clipped array constructed on the replacement patch, which has at most $6(|L|+2)$ columns.
+\end{proof}
+
+\begin{lemma}[Payment for searches between the two repair phases]\label{lem:physical-output-payment}
+\lean{DCH.Merger.DispatchExpenses.outputs,DCH.Merger.dispatch_output_payment,DCH.Merger.restored_repair_output_paid}\leanok
+On an ordinary forward patch with surviving outer guards, suppose every old selected vertex occurs at a site boundary and every old inner vertex in the open patch lies strictly inside the former outer closure. With $c_{\mathrm{sp}}\ge87$, the old vertex phases pay for all interval searches between the two phases, all recorded first-phase geometric work and the corresponding new vertex potentials, up to the old splitter potential and terms linear in the old site count and the new clipped vertex columns. The two phases report the exact original-boundary equalities and return a tiling with archived splitter payloads.
+\end{lemma}
+\begin{proof}\leanok
+A recorded refinement with $e$ pivot events produces at most $2e+1$ bands. Summing over suspensions and endpoint scans gives at most $2e+5s$ first-phase bands for $s$ old sites. Fusing adjacent opposite-polarity pieces can only decrease this count. Charge each search per fused band to these same events and old sites, then telescope the two rank-search potentials.
+\end{proof}
+
+\begin{lemma}[Locating the two outside guards on the stored threads]\label{lem:native-guarded-repair}
+\lean{DCH.Merger.SpliceView.FourSegments.spaced,DCH.Merger.Physical.GuardSeek.guard_on,DCH.Merger.Physical.GuardSeek.pair,DCH.Merger.Historical.Sites.outside_wings,DCH.Merger.Historical.Account.restored,DCH.Merger.Physical.GuardSeek.repair}\leanok
+Suppose both true source neighbors are on the forward side of the former certificate. Start at their incident rows of the clipped directional index, with an eligible marker on each side. The linked pointer machine returns both bounding site addresses in at most $203$ instructions. For an ordinary interior slab with valid rank arrays and local aggressive cuts, the two subsequent geometric refinements and this lookup cost at most $80|L|+9739$ after potential accounting. The forward archive returned for the next call has exactly the splitter credit paid by the recorded refinements.
+\end{lemma}
+\begin{proof}\uses{lem:guarded-packet-repair}\leanok
+At most three ray or equality marks and nineteen old clipped vertices fall strictly between the nearest owner and the incident row. The two walks preserve the packet and directory. Between each returned guard and its true neighbor, an old reverse interval would require a nearer eligible equality handle. At the two working endpoints the geometric splice preserves the whole closed vertical fiber. Splitting the former site thread at the two returned addresses determines the records and their credit. In Phase I, retain each suspended splitter in output order. Fusion removes only temporary boundaries between reversed fragments and leaves every retained forward record in that order.
+\end{proof}
+
+\begin{lemma}[Ordinary interior repair with either polarity at each true neighbor]\label{lem:mixed-ordinary-repair}
+\lean{DCH.Merger.Historical.Sites.from_exposed,DCH.Merger.Physical.InwardGuard.install,DCH.Merger.Physical.GuardSelect.pair,DCH.Merger.Historical.Sites.phaseOne,DCH.Merger.SiteBand.Fused.fringe_length,DCH.Merger.Physical.GuardSelect.repair}\leanok
+Let both true neighbors lie in the old archive, with ordinary interior domains before and after the shrinking edit, disjoint inputs in general position, and the stored clipped arrays, shortcut incidences and equality records for the two orientations. At a neighbor on the outer side, use the nearest outward directional mark. At a neighbor on the inner side, use the old equality on the edge toward the designated exposed point. The linked machine reads the two heights from each true-neighbor descriptor and obtains both bounding site pointers in at most $215$ instructions. These choices delimit at most twenty-four former sites. The first phase returns the exact new crossings throughout the working slab. The second phase restores the ordinary forward pieces and every complete reversed streak. Only the two exterior ends can retain temporary cuts, and at most two pieces have such cuts. Including the two native searches, the measured cost through this point is at most $80|L|+9751$ after accounting for the retained splitters, rank arrays and three copies of vertex phase potential with $c_{\rm sp}\ge125$.
+\end{lemma}
+\begin{proof}\uses{lem:historical-slab-repair}\leanok
+A strictly reversed old interval contains no selected origin, ray exit or equality of the first orientation in its interior. Its nearest inward equality lies between the true neighbor and the exposed point. An inward choice creates no wing beyond the actual edit. The four-segment shortcut condition is used only within the locally outer polarity. Fuse the temporary joins in Phase I, refine every band whose two ends are complete, and charge its searches and geometric scans to the full fused sequence. Two distinct positive-width bands cannot have the same left endpoint or the same right endpoint. This leaves at most one fragment for the extension or join at each exterior boundary.
+\end{proof}
+
+\begin{lemma}[Retained splitter potential across a joined site]\label{lem:joined-splitter-reserve}
+\lean{DCH.SplitterJoin.split_potential,DCH.SplitterJoin.Suspensions.retained_credit,DCH.SplitterJoin.joined_credit,DCH.Merger.Refines.joined_payment}\leanok
+For two old open blocks and a fresh intervening list $M$, consider any history of suspended joined-splitter queries followed by one further query. Their total color inspections and transfers, together with the potential of the actual returned state, are at most the two old block potentials plus $6|M|$ and six units per query. A successful split returns two inclusive child blocks. A suspension retains both old blocks and the untransferred middle.
+\end{lemma}
+\begin{proof}\leanok
+Transferring $k$ elements extends the first block's potential by at most $3k$. At a successful query the pivot is the last element of this block or the first available element after it. Its duplicate and the remaining fresh suffix therefore cover both child potentials. On suspension the remaining middle retains six units per element. Sum the one-step estimate along the actual sequence of stored states.
+\end{proof}
+
+\begin{lemma}[Coalescing two previously certified reverse streaks]\label{lem:coalescing-packet}
+\lean{DCH.Merger.joined_fragment,DCH.Merger.retained_ends,DCH.Merger.SpliceView.Valid.join_parts,DCH.Merger.joined_boundaries,DCH.Merger.coalescence}\leanok
+Suppose each true neighbor is inside a previously certified reverse streak, the two inward equalities are lost, and Phase I reports no equality between them. The complete fused middle is one strictly reversed fragment. From the saved executions on the two old streaks, one recovers their adjacent selected points and the archived opening blocks. For any cached open handles representing these blocks, the new closed join holds precisely their old keys and the actual intervening packet. Its geometric refinement returns a chain of tangent certificates between the two updated selected endpoints, with $2s+1$ queries for $s$ newly selected points.
+\end{lemma}
+\begin{proof}\uses{lem:mixed-ordinary-repair,lem:joined-splitter-reserve}\leanok
+The old facing closure shrinks, and absence of new equality forces the first working endpoint into strict inversion. The fused band at this endpoint has no available equality handle at either end and reaches the far endpoint. In each old opposite-polarity archive, the cell at the lost equality must have a selected boundary. An adjacent equality with no intervening selection would leave the true neighbor uncolored. The new input sequence agrees with the old source thread on both sides of the packet. The old closures certify the inherited inputs and the reversed middle certifies the intervening vertices. Monotonicity of ray extents gives the color history of the joined splitter.
+\end{proof}
+
+\begin{lemma}[Extending an ordinary reversed boundary at a fresh crossing]\label{lem:extended-boundary}
+\lean{DCH.Merger.SpliceView.Valid.extend_left,DCH.Merger.SpliceView.Valid.extend_right,DCH.Merger.extend_before,DCH.Merger.extend_after,DCH.Merger.old_extension_columns,DCH.Merger.old_extension_columns_after}\leanok
+Suppose a previously certified cell runs from a selected vertex to an inward equality strictly between the true source neighbor and the deleted vertex. Suppose the sound new reversed fragment extends from that equality to a fresh crossing strictly inside the true source patch. With the local clipping and roof representations in both directions and valid rank fingers, the extension returns a complete tiling, saved splitters, tangent certificates and candidate frames from the original selected origin to the new crossing. The reflected statement holds at the other boundary. The splitter work, retained splitter credit, initial rank search and returned rank potential together cost at most the old opening credit plus the old rank potential, $7|L|+21s+24$, where $s$ counts the recorded refinement events. On the old locally outer wing, disjoint selected intervals, absence of intervening old equalities and aggressive spacing bound the number of interior clipped columns by nine.
+\end{lemma}
+\begin{proof}\uses{lem:mixed-ordinary-repair}\leanok
+The updated candidate sequence consists of the old opening block and the prefix or suffix of the replacement packet cut off by the new equality. Shrinkage preserves roof order on the original interval and the reversed fragment certifies the extra part. Refine this slice and retain its child states. Every marker strictly within the old wing belongs to its selected endpoint; only the ray pointing into the wing can contribute one there. Apply the four-segment spacing bound on this locally outer interval.
+\end{proof}
+
+\begin{lemma}[Restoring a guarded slab with both former polarities]\label{lem:historical-slab-repair}
+\lean{DCH.Merger.Historical.of_fused,DCH.Merger.Historical.reverse_stays,DCH.Merger.Historical.repair_both,DCH.Merger.Historical.repair_charged}\leanok
+In an ordinary guarded slab, the former tiling may contain any ordered mixture of forward cells and complete reverse streaks. A shrinking edit preserves strict reverse polarity throughout every formerly reversed open interval. Reclassification at the stored endpoints and refinement on the former forward cells produce all and only the new equality points. The second phase restores certificates and splitter payloads in both directions, together with the fused records for the next call. With disjoint sources in general position before and after the edit, the old phase potential pays for the first-phase splitter and geometric work and the second-phase interval searches, apart from the former splitter credits, six units per new clipped outer column, and at most $251$ units per former site. This account assumes the stored site boundaries cover the old selections, the new selections include the recorded selected pivots, and old selections still strictly inside survive.
+\end{lemma}
+\begin{proof}\leanok
+Retain the actual archived splitter at a former forward band. A fused reverse band supplies its own two equality handles. If one of these equalities disappears, the updated clipped roof lies strictly below that endpoint. The new reverse tile can therefore end at a temporary cut. Concatenate the repaired and skipped intervals, fuse at those cuts and refine the resulting reverse streaks. Inside each old forward cell, membership in the former closure follows from its two stored endpoints and roof inequality. General position excludes a vertex on the opposite boundary. These disjoint former forward interiors are the only intervals charged a phase decrease.
+\end{proof}
+
+\begin{lemma}[Two-phase packet bound between surviving ordinary guards]\label{lem:guarded-packet-repair}
+\lean{DCH.Merger.GuardIndex.nearest,DCH.Merger.GuardIndex.nearest_three,DCH.Merger.Historical.Sites.twenty_four,DCH.Merger.Historical.second_packet,DCH.Merger.Historical.renew_indexed_packet}\leanok
+Consider an interior replacement whose clipped working slab has surviving forward-polarity guards on both ends. Take the nearest old right exit or equality to the left, and the nearest old left exit or equality to the right. Suppose the two extensions beyond the true source patch have old forward polarity, the archived sites are indexed by the old equality and selection records, the arrays and clipping owners represent their respective chains, and the old cut families have the stated separation and aggressive spacing. For disjoint inputs in general position before and after the edit, the actual two-phase refinements, their rank searches, and the saved splitter credits cost at most $80|L|+9536$ beyond the old rank, splitter and vertex phase potentials, using three copies of the latter and $c_{\rm sp}\ge125$. The new phase marks come from the returned normal-band endpoints. Each charged selected pivot occurs in these records, and every former selected point that remains strictly inside the new opposite closure survives there. The output contains exactly the new ordinary crossings, a complete tiling in both orientations and the archived records for a later call.
+\end{lemma}
+\begin{proof}\uses{lem:historical-slab-repair,lem:physical-slab-budget}\leanok
+At most three markers lie between either bounding origin and the true packet. The old certificate has at most twenty-four site records in the complete working interval. The reversed second-phase intervals contain at most $|L|+2$ edited-source columns. On the facing chain, each freshly exposed clipped extreme point was a true input vertex because the old clipping agrees locally with its hull inside the former opposite closure. This vertex loses at least one unit of phase potential. The old reverse regions contain at most ten old ray marks, since the true old patch contains three source vertices and at most two other disjoint selected intervals straddle it. Aggressive spacing bounds the remaining, previously outside columns. Combining these counts with the recorded refinements pays for both phases.
+\end{proof}
+
+\begin{lemma}[Linear initial construction for \S3.1]\label{lem:merger-create}
+\lean{DCH.Unified.PhysMerger.create_runs,DCH.Unified.PhysMerger.locator_base,DCH.Unified.PhysMerger.closed_ptrs,DCH.Unified.PhysMerger.live_space}\uses{def:merger-interface,def:cost}\leanok
+Build the public merger representation, links, locators and initial potential using $O(1+|A|+|B|)$ work and space.
+\end{lemma}
+\begin{proof}\uses{lem:spine-case}\leanok
+Run creation on the two legal input packets and the common base
+directory. It returns a represented heap with a root and a disjoint
+packet of ordered upper vertices and their public locators. Each
+visible locator points to its base record. Internal pointers lead
+to owned rows or input bases. The work plus the initial credit is
+at most $C(1+|A|+|B|)$. The same bound holds for the peak number of
+records above the caller's frame and for the resulting merger.
+\end{proof}
+
+\begin{lemma}[Costed merger calls on both sides]\label{lem:costed-merger}
+\lean{DCH.Merger.Physical.PaperReplace.Direct.Symbolic.Online.Search.specification,DCH.Merger.Physical.PaperReplace.Direct.Symbolic.Online.Search.creation,DCH.Merger.Physical.PaperReplace.Direct.Symbolic.Online.Search.one_call,DCH.Merger.Physical.PaperReplace.Direct.Symbolic.Online.Search.all_calls,DCH.Merger.Physical.PaperReplace.Direct.Symbolic.Online.Search.path,DCH.Merger.Physical.PaperReplace.Direct.Symbolic.Uniform.finite_sequence}\uses{def:merger-interface,def:cost}\leanok
+In the costed evaluation relation of Definition~\ref{def:merger-interface},
+creation pays for the initial potential and takes linear work and space.
+For each represented state and legal replacement there is a call.
+Every such call returns the ordered new locators, which decode to the
+newly visible points. It preserves all surviving public locators, restores
+the representation and satisfies
+\[
+ t+\Phi_{\mathrm{after}}\leq \Phi_{\mathrm{before}}+
+ C(1+|L|+|L'|).
+\]
+Peak space is linear in the input and packet lengths, and the returned
+state has space linear in the new inputs, allowing a constant for empty lists.
+\end{lemma}
+\begin{proof}\leanok
+Two frames supply boundary points. The priority of a shared vertex
+identifies its visible occurrence. If the requested occurrence is hidden,
+a singleton replacement changes priority and returns the handle used by
+the next call. A retained vertex can skip the splice. There are at most
+two internal calls, with total packet length at most $1+|L|$.
+For each splice the charged bridge searches process the finite queue,
+the four ray slots and the final gap. The order and orientation tests use
+tagged source points. The cost bound follows from the certificate and
+bridge potentials, which telescope through the intermediate state.
+One interpretation suffices for each finite history. The symbolic family
+of interpretations supplies the semantics of the costed relation.
+Realizing all state transitions by one finite pointer program is a
+further requirement of the machine model.
+\end{proof}
+
+\begin{theorem}[Paper Theorem 4, merger]\label{thm:merger}
+\lean{DCH.Merger.existsWithBounds,DCH.Unified.PhysMerger.toMergerSpec}\uses{def:merger-interface,def:cost}\leanok
+For the public inputs of \S3.1 there is a merger with linear space, amortized $O(|A|+|B|)$ creation time and amortized $O(1+|L|+|L'|)$ replacement time on either chain. At size zero use the constant bound for an empty representation.
+\end{theorem}
+\begin{proof}\uses{lem:spine-case,lem:merger-create,lem:merger-amort}\leanok
+Use the finite merger of Lemma~\ref{lem:spine-case}. Its common
+directory carries the original coordinates for both inputs. Creation
+reads the two packets, publishes a locator for each visible vertex
+and pays for the initial potential. On a legal edit the call returns
+the ordered difference and preserves each surviving visible locator.
+The representation and potential left by this call are the ones used
+by the next call. Summing the edit inequalities cancels the intermediate
+potentials. The final potential is nonnegative. The caller retains
+its frame throughout, and the packet of new locators is disjoint
+from both the frame and the retained merger. The wrapper for shared
+points supplies the general inputs of \S3.1.
+\end{proof}
