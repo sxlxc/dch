@@ -1,0 +1,3493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+  MathJax = { 
+    tex: {
+		    inlineMath: [['$','$'], ['\\(','\\)']]
+	} }
+</script>
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js">
+</script>
+<meta name="generator" content="plasTeX" />
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>From two chains to a fully dynamic hull</title>
+<link rel="next" href="sec-completion.html" title="Removing general position and assembling the main theorem" />
+<link rel="prev" href="sect0003.html" title="Implementing the merger" />
+<link rel="up" href="index.html" title="Dynamic Planar Convex HullA Lean formalization blueprint" />
+<link rel="stylesheet" href="styles/theme-white.css" />
+<link rel="stylesheet" href="styles/amsthm.css" />
+<link rel="stylesheet" href="styles/blueprint.css" />
+</head>
+
+<body>
+<header>
+<svg  id="toc-toggle" class="icon icon-list-numbered "><use xlink:href="symbol-defs.svg#icon-list-numbered"></use></svg>
+<h1 id="doc_title"><a href="index.html">Dynamic Planar Convex Hull<br />A Lean formalization blueprint</a></h1>
+</header>
+
+<div class="wrapper">
+<nav class="toc">
+<ul class="sub-toc-0">
+<li class="">
+  <a href="sect0001.html"><span class="toc_ref">1</span> <span class="toc_entry">Specification, computation and duality</span></a>
+  <span class="expand-toc">▶</span>
+  <ul class="sub-toc-1">
+     <li class="">
+  <a href="sect0001.html#a0000000009"><span class="toc_ref"></span> <span class="toc_entry">Bounded-record implementation.</span></a>
+ </li>
+
+  </ul>
+ </li>
+<li class="">
+  <a href="sect0002.html"><span class="toc_ref">2</span> <span class="toc_entry">Separation certificates, monotonicity and searches</span></a>
+  <span class="expand-toc">▶</span>
+  <ul class="sub-toc-1">
+     <li class="">
+  <a href="sect0002.html#a0000000012"><span class="toc_ref">2.1</span> <span class="toc_entry">The witnesses carried by a certificate</span></a>
+ </li>
+<li class="">
+  <a href="sect0002.html#a0000000013"><span class="toc_ref">2.2</span> <span class="toc_entry">Changes during a replacement</span></a>
+ </li>
+<li class="">
+  <a href="sect0002.html#a0000000014"><span class="toc_ref">2.3</span> <span class="toc_entry">Temporary arrays and persistent splitters</span></a>
+ </li>
+
+  </ul>
+ </li>
+<li class="">
+  <a href="sect0003.html"><span class="toc_ref">3</span> <span class="toc_entry">Implementing the merger</span></a>
+  <span class="expand-toc">▶</span>
+  <ul class="sub-toc-1">
+     <li class="">
+  <a href="sect0003.html#a0000000015"><span class="toc_ref">3.1</span> <span class="toc_entry">The public interface and the mutable certificate</span></a>
+ </li>
+<li class="">
+  <a href="sect0003.html#a0000000016"><span class="toc_ref">3.2</span> <span class="toc_entry">Sites and local refinement</span></a>
+ </li>
+<li class="">
+  <a href="sect0003.html#a0000000017"><span class="toc_ref">3.3</span> <span class="toc_entry">A complete replacement</span></a>
+ </li>
+
+  </ul>
+ </li>
+<li class=" active current">
+  <a href="sect0004.html"><span class="toc_ref">4</span> <span class="toc_entry">From two chains to a fully dynamic hull</span></a>
+  <span class="expand-toc">▼</span>
+  <ul class="sub-toc-1 active">
+     <li class="">
+  <a href="sect0004.html#a0000000018"><span class="toc_ref">4.1</span> <span class="toc_entry">Join-Delete and the logarithmic method</span></a>
+ </li>
+<li class="">
+  <a href="sect0004.html#a0000000019"><span class="toc_ref">4.2</span> <span class="toc_entry">Kinetic queries</span></a>
+ </li>
+<li class="">
+  <a href="sect0004.html#a0000000020"><span class="toc_ref">4.3</span> <span class="toc_entry">Parametric queries and the interval tree</span></a>
+ </li>
+<li class="">
+  <a href="sect0004.html#a0000000021"><span class="toc_ref">4.4</span> <span class="toc_entry">Tangents and neighboring points</span></a>
+ </li>
+
+  </ul>
+ </li>
+<li class="">
+  <a href="sec-completion.html"><span class="toc_ref">5</span> <span class="toc_entry">Removing general position and assembling the main theorem</span></a>
+  <span class="expand-toc">▶</span>
+  <ul class="sub-toc-1">
+     <li class="">
+  <a href="sec-completion.html#a0000000022"><span class="toc_ref"></span> <span class="toc_entry">Kinetic heap construction in Section 3.5.</span></a>
+ </li>
+<li class="">
+  <a href="sec-completion.html#a0000000023"><span class="toc_ref"></span> <span class="toc_entry">The outer hierarchy in Section 3.6.</span></a>
+ </li>
+
+  </ul>
+ </li>
+<li class="">
+  <a href="sect0005.html"><span class="toc_ref">6</span> <span class="toc_entry">Decision-tree lower bounds</span></a>
+  <span class="expand-toc">▶</span>
+  <ul class="sub-toc-1">
+     <li class="">
+  <a href="sect0005.html#a0000000024"><span class="toc_ref">6.1</span> <span class="toc_entry">Unnumbered consequences and the predecessor trade-off</span></a>
+ </li>
+
+  </ul>
+ </li>
+<li class="">
+  <a href="sec-scope.html"><span class="toc_ref">7</span> <span class="toc_entry">Scope of the formalization</span></a>
+  <span class="expand-toc">▶</span>
+  <ul class="sub-toc-1">
+     <li class="">
+  <a href="sec-scope.html#sec:results"><span class="toc_ref">7.1</span> <span class="toc_entry">Formal results and assumptions</span></a>
+ </li>
+<li class="">
+  <a href="sec-scope.html#a0000000025"><span class="toc_ref">7.2</span> <span class="toc_entry">Corrections and their scope</span></a>
+ </li>
+<li class="">
+  <a href="sec-scope.html#a0000000026"><span class="toc_ref">7.3</span> <span class="toc_entry">Alternative constructions in the paper</span></a>
+ </li>
+<li class="">
+  <a href="sec-scope.html#a0000000027"><span class="toc_ref">7.4</span> <span class="toc_entry">Interface conventions and corrections</span></a>
+ </li>
+
+  </ul>
+ </li>
+<li><a href="dep_graph_document.html">Dependency graph</a></li>
+<li><a href="https://github.com/sxlxc/dch/blob/main/print/print.pdf">Blueprint PDF</a></li>
+<li><a href="https://github.com/sxlxc/dch">GitHub repository</a></li>
+</ul>
+</nav>
+
+<div class="content">
+<div class="content-wrapper">
+
+
+<div class="main-text">
+<h1 id="a0000000005">4 From two chains to a fully dynamic hull</h1>
+<p> Section 3 of <span class="ttfamily">topdown.tex</span> states Theorem 4 at line 932. Its construction is the certificate and repair algorithm in the other chapters. Here \(V(S)\) denotes the ordered list of upper hull vertices. The proofs below work first with the paper’s general-position representation. Times refer to the pointer model and the trace accounting used in the foundations chapter. </p>
+<h2 id="a0000000018">4.1 Join-Delete and the logarithmic method</h2>
+<div class="definition_thmwrapper theorem-style-definition" id="def:jd">
+  <div class="definition_thmheading">
+    <span class="definition_thmcaption">
+    Definition
+    </span>
+    <span class="definition_thmlabel">4.1</span>
+    <span class="definition_thmtitle">Supporting, lines 941–1047 and 1143–1182</span>
+    <div class="thm_header_extras">
+
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#def:jd">#</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0001.html#def:hull">Definition 1.5</a></li>
+          
+          <li><a href="sect0001.html#def:model">Definition 1.1</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/JoinDelete/Repair.lean#L99" class="lean_decl">DCH.JoinDelete.Rep</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="definition_thmcontent">
+  <p>  A forest represents disjoint live sets of point handles. Each handle has a unique physical leaf, a live bit, a root-visibility bit and locators on the contiguous path of hulls on which it occurs. Tombstones may survive inside the tree. For a node \(v\), \(S_v\) collects its physically stored handles and \(L_v=V(S_v)\). The root list consists entirely of live handles. Joining two roots adds their parent \(v'\), an extractor leaf \(X\), and a new parent \(v\) of \(v'\) and \(X\). Every such \(v\) satisfies </p>
+<div class="displaymath" id="a0000000111">
+  \[  X\subseteq L_v,\qquad 2|L_v|\le |L_{v'}|+3|X|.  \]
+</div>
+<p> The movable leaf locator is internal. The caller’s handle points to a stable base record and survives extraction. Joining consumes both old set references. Deletion distinguishes a hidden input from a visible input whose replacement list happens to be empty. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:jdDelete">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.2</span>
+    <span class="lemma_thmtitle">Supporting, lines 1008–1142</span>
+    <div class="thm_header_extras">
+
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:jdDelete">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000112"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:jd">Definition 4.1</a></li>
+          
+          <li><a href="sect0003.html#thm:merger">Theorem 3.68</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/JoinDelete/Deletion.lean#L36" class="lean_decl">DCH.JoinDelete.expose_live</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/JoinDelete/BaseRecords.lean#L141" class="lean_decl">DCH.JoinDelete.Physical.hidden_delete_call</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p>  Bottom-up replacement followed by purging newly exposed tombstones returns the ordered list of newly exposed live vertices and restores the root invariant. Marking a hidden vertex alone preserves the abstract hull. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000112">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p> Use \(V(U\cup W)=V(V(U)\cup V(W))\) and the fact that a vertex of a union is visible at every node on its own downward path. A root with only live vertices consequently has the same hull as its live set. At \(v_i\) replace the removed vertex by the certified live replacement sequence from \(v_{i-1}\). Every tombstone in the returned list is now visible on its entire path up to \(v_i\). Remove it there and splice its replacement in order before passing the result to the parent. Cascades remove distinct physical tombstones. An induction may use their remaining count, then the remaining path length, for a deletion episode. Extraction during a cascade also needs the proper-subtree descent in Lemma&#160;<a href="sect0004.html#lem:extract">4.3</a>. Track each invalidated locator while lists are spliced. The checked theorem <span class="ttfamily">DCH.JoinDelete.clean_root</span> gives the actual cascade of Theorem&#160;4 calls and its merger-time and size-credit inequalities. The relation selects the owning child and leaf cut from the occurrence path. The physical singleton call creates a stable base record and a leaf. Given the base locator and a represented root, the hidden-deletion branch sets the tombstone bit and returns the hidden result in two instructions. Maintaining the occurrence path during visible deletions remains open. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:extract">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.3</span>
+    <span class="lemma_thmtitle">Supporting, lines 1143–1258</span>
+    <div class="thm_header_extras">
+
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:extract">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000113"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:jd">Definition 4.1</a></li>
+          
+          <li><a href="sect0003.html#thm:merger">Theorem 3.68</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><span class="lean_decl">DCH.JoinDelete.extract_bound</span></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/JoinDelete/MergerOutput.lean#L287" class="lean_decl">DCH.JoinDelete.Physical.MergerOutput.create_chain</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/JoinDelete/PhysicalExtractor.lean#L36" class="lean_decl">DCH.JoinDelete.Physical.recreate_after_move</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p>  On a violation, moving \(P=L_{v'}\cap L_v\) into \(X\) preserves the subtree’s logical hull and restores the two extractor inequalities. The forest costs linear space in the number of singleton creations. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000113">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p> Remove \(P\) only below \(v\), merge its ordered list into \(X\), recreate the merger at \(v\), and replace its locators. Recursive extractor checks act on proper descendants. Record the movement in an internal deletion mode which leaves the live bit intact. Allow removal of tombstones encountered during the relocation and show they do not change the live hull at \(v\). Write \(H=L_{v'}\setminus P\). The union at \(v\) gives \(L_v=P\mathbin {\dot\cup }X\). Invariant two yields \(|L_v|\le 2|L_v|-|P|\le 3|X|+|H|\). A handle belongs to at most one extractor and disappears from the upward chain of hull occurrences only once, so it lies in at most one such hidden set \(H\). Sum over even-depth internal nodes. The odd-depth hull sizes are bounded by their two child lists, and all leaves and internal nodes number \(O(m)\) after \(m\) singleton creations. This uses \(P\subseteq L_v\). The stronger inclusion of all of \(L_{v'}\) printed in the analysis is unnecessary. After the recursive moves, suppose the child contains a subset of its former points disjoint from \(P\), and the new child and extractor hull lists are available with their base handles. The pointer program <span class="ttfamily">DCH.JoinDelete.Physical.recreate_after_move</span> rebuilds the parent’s ordered hull and merger locators and establishes both extractor inequalities. Its time is at most \(119(3|P|+a)+99\), where \(a\) is the number of newly visible child vertices. The recursive moves and their cost are separate obligations. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:jdCredit">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.4</span>
+    <span class="lemma_thmtitle">Supporting, lines 1210–1258</span>
+    <div class="thm_header_extras">
+
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:jdCredit">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000114"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:jd">Definition 4.1</a></li>
+          
+          <li><a href="sect0001.html#def:cost">Definition 1.2</a></li>
+          
+          <li><a href="sect0004.html#lem:jdDelete">Lemma 4.2</a></li>
+          
+          <li><a href="sect0004.html#lem:extract">Lemma 4.3</a></li>
+          
+          <li><a href="sect0003.html#thm:merger">Theorem 3.68</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><span class="lean_decl">DCH.JoinDelete.potential_bound</span></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p>  If \(d\) is a handle’s leaf depth and \(D\) the depth of its highest occurrence (count a leaf as an occurrence), assign it \(d+D+1\) when live and \(d-D+1\) when marked. A constant multiple of their sum pays for hull propagation, physical deletion and extractor rebuilding after the cost of joins and the returned lists is charged. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000114">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p> Joining raises depths by two and adds at most four units per live handle. Marking releases \(2D\). Physical removal consumes at most \(d-D+1\) occurrences. Each upward propagation of a live handle decreases \(D\) by one and pays for one output and one subsequent input. For extraction the strict violation implies \(|X|+|H|{\lt}2|P|\). After moving \(P\), the size of the recreated merger is at most \(3|P|+|H_{\rm new}\setminus H|\). Each moved handle shortens its leaf path by at least one (from a descendant of \(v'\) to its sibling extractor). Each newly visible hidden handle advances to \(v'\). Choose the constant multiplying each released unit to cover the bounded number of charges to that unit. Sum with the potentials of the live merger instances, initializing and disposing of them at their certified costs. Lean proves the public deletion return value and a telescoping bound for the actual merger calls before extractor maintenance. Creating the two join mergers is charged in the live input sizes. <span class="ttfamily">recreate_cost</span> accounts for the entire new extractor leaf and the new merger at one node. A moved vertex releases four additional units per copy of the internal-node potential at the old child. Three copies suffice for the new leaf (six units per live record and ten per tombstone) and list handling. Hidden tombstones contribute zero at a new join level. Recursive checks during this relocation and physical handle maintenance require further implementation. </p>
+
+  </div>
+</div>
+<div class="theorem_thmwrapper theorem-style-plain" id="thm:joinDelete">
+  <div class="theorem_thmheading">
+    <span class="theorem_thmcaption">
+    Theorem
+    </span>
+    <span class="theorem_thmlabel">4.5</span>
+    <span class="theorem_thmtitle">Paper Theorem 5, lines 941–1258</span>
+    <div class="thm_header_extras">
+
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#thm:joinDelete">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000115"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:jd">Definition 4.1</a></li>
+          
+          <li><a href="sect0001.html#def:cost">Definition 1.2</a></li>
+          
+          <li><a href="sect0004.html#lem:jdDelete">Lemma 4.2</a></li>
+          
+          <li><a href="sect0004.html#lem:jdCredit">Lemma 4.4</a></li>
+          
+          <li><a href="sect0004.html#lem:extract">Lemma 4.3</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><span class="lean_decl">DCH.JoinDelete.exists_structure</span></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/JoinDelete/BaseRecords.lean#L48" class="lean_decl">DCH.JoinDelete.Physical.makeSet_call</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/JoinDelete/JoinVisibility.lean#L190" class="lean_decl">DCH.JoinDelete.Physical.JoinVisibility.join_directory</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="theorem_thmcontent">
+  <p>  A singleton with locator costs \(O(1)\). Joining nonempty sets costs amortized \(O(|S_1|+|S_2|)\) and returns the sorted new hull. Deleting a live handle costs amortized \(O(1+|L|)\) and reports its visibility and ordered replacement \(L\). Space is linear in the historical number of singleton creations. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000115">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p> Build two mergers per join and check the extractor. For deletion mark the handle, purge it if visible and check extractors while ascending. The potential accounts for all internal paths, even in unbalanced join trees. For a represented pair of sets with both old hull lists and the merged list available, <span class="ttfamily">DCH.JoinDelete.Physical.JoinVisibility.join_directory</span> updates the root-visibility bits in three sweeps. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:blocks">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.6</span>
+    <span class="lemma_thmtitle">Supporting, lines 1260–1295 and 2036–2074</span>
+    <div class="thm_header_extras">
+
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:blocks">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000116"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0001.html#def:cost">Definition 1.2</a></li>
+          
+          <li><a href="sect0004.html#thm:joinDelete">Theorem 4.5</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Blocks.lean#L76" class="lean_decl">DCH.Blocks.rank_bound</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p>  In an epoch with at most \(N\) inserted lines (count seeded lines), let \(g\) be an integer of order \(\log N\) and \(h=\Theta (\log N/\log \log N)\). There are \(O(gh)\) blocks. A line participates in \(O(h)\) promotions and \(O(\log N)\) binary joins and surfaces at most once during deletions in each block of a given lifetime. Total Join-Delete work is \(O(N\log N)\). </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000116">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p> Use the digits of the historical insertion count in base \(g\), promoting \(g\) equal ranks at a carry. Deletions may empty a block and retain its rank weight for counting purposes. Arrange the joins within a carry in a balanced binary tree of height \(O(\log g)\). A fixed block only loses lines, so each surviving activity interval only expands. Summing the sizes of binary join inputs and the output-sensitive deletion costs gives the bound. Cap logarithms away from zero and handle bounded \(N\) directly. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:epochs">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.7</span>
+    <span class="lemma_thmtitle">Supporting, lines 1260–1271, 1518–1527 and 1766–1774</span>
+    <div class="thm_header_extras">
+
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:epochs">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000117"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0001.html#def:cost">Definition 1.2</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Rebuild.lean#L92" class="lean_decl">DCH.Rebuild.history_bounds</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Rebuild.lean#L65" class="lean_decl">DCH.Rebuild.insert_credit</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Rebuild.lean#L72" class="lean_decl">DCH.Rebuild.delete_credit</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Rebuild.lean#L96" class="lean_decl">DCH.Rebuild.rebuild_peak</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p>  An \(O(N)\)-space, \(O(\log N)\)-amortized-update structure parameterized by epoch insertions admits the corresponding bounds in the current live size. Worst-case query bounds are preserved when all rebuilding is on updates. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000117">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Begin with an empty structure or a snapshot of \(s\) current lines. Discard tombstones and reinsert survivors when half the epoch’s inserted lines have been deleted. Also start a fresh epoch when the population bound used to select \(g\) doubles. Between these events the historical count, the epoch size parameter and current size are comparable (up to a constant for empty and small sets). A rebuild of size \(s'\) costs \(O((1+s')\log (2+s'))\). Fund it from the intervening \(\Omega (s')\) updates, or by a size-distance potential as in Overmars (1983), Theorem 5.2.1.1. During rebuilding the two representations together occupy linear space. Preserve external handles, current kinetic time, and live-set semantics through reinsertion. For per-operation history-size bounds before the current-size conversion, use growing capacity epochs paid by insertions. </p>
+
+  </div>
+</div>
+<h2 id="a0000000019">4.2 Kinetic queries</h2>
+<div class="definition_thmwrapper theorem-style-definition" id="def:activity">
+  <div class="definition_thmheading">
+    <span class="definition_thmcaption">
+    Definition
+    </span>
+    <span class="definition_thmlabel">4.8</span>
+    <span class="definition_thmtitle">Supporting, lines 1441–1475 and 1531–1579</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#def:activity">#</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0001.html#lem:duality">Lemma 1.8</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Envelope.lean#L13" class="lean_decl">DCH.Envelope.activity</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Envelope.lean#L43" class="lean_decl">DCH.Envelope.activity_closed</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Envelope.lean#L52" class="lean_decl">DCH.Envelope.activity_ordConnected</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Kinetic.lean#L55" class="lean_decl">DCH.Kinetic.RightAnswer</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Kinetic.lean#L58" class="lean_decl">DCH.Kinetic.rightAnswer_exists</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Kinetic/Instance.lean#L17" class="lean_decl">DCH.Kinetic.MonotoneTime</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Kinetic/Instance.lean#L19" class="lean_decl">DCH.Kinetic.Minimum</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="definition_thmcontent">
+  <p> For a line \(a\) of a block \(B\), its closed activity interval is \(\{ t\mid \forall b\in B,\  a(t)\le b(t)\} \). Empty intervals represent hidden lines. Adjacent segments share an endpoint. A kinetic iterator chooses the segment immediately to the right at a tie and distinguishes infinite expiration from finite events. Deleting the last line yields the empty answer. Queries move the current time monotonically, including equal times. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:kinEvents">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.9</span>
+    <span class="lemma_thmtitle">Supporting, lines 1531–1673</span>
+    <div class="thm_header_extras">
+
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:kinEvents">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000118"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:activity">Definition 4.8</a></li>
+          
+          <li><a href="sect0004.html#lem:blocks">Lemma 4.6</a></li>
+          
+          <li><a href="sect0004.html#thm:joinDelete">Theorem 4.5</a></li>
+          
+          <li><a href="sect0002.html#thm:finger-tree">Theorem 2.26</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Kinetic/Promote.lean#L143" class="lean_decl">DCH.Kinetic.event_bound</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p>  One answer and one finite expiration, when it exists, per nonempty block suffice for the current minimum. Forward scans, secondary insertions and lazy removals cost \(O(N\log N)\) over the epoch plus constant amortized overhead per query and the cost of externally forced removals. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000118">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p> At time \(t'\) pop all expirations at or before \(t'\), advance each affected block once, then register its new strictly later expiration. Previously crossed whole intervals cannot be crossed again because the surviving interval only grows. A line newly made current by a forward scan in the same block could not have been current before that scan’s starting time: its present interval would cover the starting time as well. Reentries caused by deleting the current line are charged to that deletion. Maintain a minimum-event queue with handles (minimum in constant time, insertion in \(O(\log (2+gh))\), removal by handle amortized constant in a finger \((2,4)\)-tree). Maintain a secondary kinetic heap containing the current answers and possibly other still-live lines. Such lines cannot lower the minimum below the true one. Keep one copy per handle, reactivate it if needed, and physically delete a stored handle when it leaves the global set. A deletion of the right neighbor also updates the current expiration. Each line pays \(O(\log g)\) per rank, including the queue and the balanced joins. Lines deleted explicitly pay for one further event update. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:localEpoch">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.10</span>
+    <span class="lemma_thmtitle">Supporting, historical size of a secondary instance</span>
+    <div class="thm_header_extras">
+
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:localEpoch">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000119"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0001.html#def:cost">Definition 1.2</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Kinetic/Secondary.lean#L110" class="lean_decl">DCH.Rebuild.secondary_history</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p>  A secondary instance whose primitive bounds are in cumulative insertions can be kept within a historical cap by reinserting its retained handles. The extra cost is logarithmic in the cap per insertion or removal charged. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000119">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>For the kinetic heap with at most \(B\) block answers, rebuild using just those answers whenever the insertion count would exceed \(2B\) or the lazy fraction exceeds one half. A history-triggered rebuild has received at least \(B\) insertions since the preceding snapshot. A density-triggered rebuild charges marked entries, or entries physically removed since a larger snapshot. Implement both by amortized counting, retaining handles and the current time. For an interval-tree secondary structure, rebuild when half of the historically inserted handles have left. Its insertion history is then at most twice the current occupancy, and the rebuilding work is at most a constant multiple of the ordinary insertion cost per deletion charged. Forgetting a whole instance reclaims space linear in its history. A kinetic rebuild triggered during a query draws on deposited event credits. Interval-tree secondary rebuilding happens during updates, preserving the worst-case query bound. The historical cap is needed to apply the black-box contract to an instance with many insertions and subsequent deletions. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:kinBoost">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.11</span>
+    <span class="lemma_thmtitle">Paper Lemma 7, lines 1490–1500 and 1530–1675</span>
+    <div class="thm_header_extras">
+
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:kinBoost">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000120"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:activity">Definition 4.8</a></li>
+          
+          <li><a href="sect0001.html#def:cost">Definition 1.2</a></li>
+          
+          <li><a href="sect0004.html#lem:blocks">Lemma 4.6</a></li>
+          
+          <li><a href="sect0004.html#lem:kinEvents">Lemma 4.9</a></li>
+          
+          <li><a href="sect0004.html#lem:localEpoch">Lemma 4.10</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Kinetic/Bootstrap.lean#L70" class="lean_decl">DCH.Kinetic.bootstrap</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Kinetic/BootstrapBounds.lean#L37" class="lean_decl">DCH.Kinetic.paper_history_cap</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p>  For positive nondecreasing \(D\), suppose a linear-space kinetic heap supports amortized insertion \(O(\log N)\), deletion \(O(D(N))\) and monotone query \(O(1)\) in the number \(N\) of lines inserted. There is such a heap with amortized deletion \(O(D(2\log ^2 N/\log \log N)+\log N)\) and the same other bounds. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000120">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p> Use the assumed heap on at most one current answer per block together with its lazy entries. Charge one forced secondary deletion per external deletion, at history at most twice the maximum block count. With integer parameters, choose the degree and rank cutoff so the block cap is at most \(\lfloor \log ^2 N/\log \log N\rfloor \) for large \(N\) (for example take \(g=\lfloor (\log N)/2\rfloor \)). This preserves the displayed argument of arbitrary monotone \(D\). For an epoch beginning at historical count \(M=2^j\), set \(g\) using \(M\) and allow up to \(2M\) insertions including seeded live lines. Choose a sufficiently small constant factor in \(g\) to keep local history below \(2\log ^2 M/\log \log M\) throughout. Rebuild at the next doubling and charge this to the preceding insertions as in Theorem&#160;<a href="sect0004.html#thm:verticalBoost">4.29</a>. The other event and rank work is covered above. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:preparata">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.12</span>
+    <span class="lemma_thmtitle">External construction used at lines 1503–1518 and 1753–1764</span>
+    <div class="thm_header_extras">
+
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:preparata">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000121"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0001.html#def:model">Definition 1.1</a></li>
+          
+          <li><a href="sect0001.html#def:queries">Definition 1.7</a></li>
+          
+          <li><a href="sect0004.html#def:activity">Definition 4.8</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/Insert.lean#L117" class="lean_decl">DCH.Incremental.addPoint_correct</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/Credit.lean#L101" class="lean_decl">DCH.Incremental.addPoint_cost</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/Seek.lean#L51" class="lean_decl">DCH.Incremental.seek_correct</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/Contact.lean#L44" class="lean_decl">DCH.Incremental.contact_ok</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/Credit.lean#L120" class="lean_decl">DCH.Incremental.upperChain</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/Base.lean#L57" class="lean_decl">DCH.Parametric.baseHeap</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p>  Construct a linear-space insertion-only hull with logarithmic insertion, vertical and arbitrary-line queries, and an ordered, navigable envelope. Deletion by rebuilding costs \(O(N\log N)\). The kinetic variant advances with amortized \(O(1)\) query work after charging updates. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000121">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>The paper cites Preparata’s insertion-only hull. The Lean construction stores upper vertices in a red-black tree, with each vertex’s adjacent edge endpoints. An insertion uses two ordered searches to identify the surviving prefix and suffix. It removes the hidden interval and restores the two boundary links. The potential on the retained vertices pays for erasing this interval, giving amortized logarithmic insertion. At a tied slope, the vertical search returns the line active immediately to the right and its expiration time. Two boundary searches also implement the directed arbitrary-line contact query. Rebuilding from the remaining input list implements deletion. The kinetic base carries credit for advancing the current answer and for rebuilding on deletion. These are functional operation-count and retained record bounds. The next lemmas give the base used by the physical hull construction. The separate kinetic estimate here concerns the functional model. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:directional-base">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.13</span>
+    <span class="lemma_thmtitle">Directional base for the two physical rounds</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:directional-base">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000122"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:activity">Definition 4.8</a></li>
+          
+          <li><a href="sect0001.html#def:cost">Definition 1.2</a></li>
+          
+          <li><a href="sect0001.html#def:queries">Definition 1.7</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/Base.lean#L41" class="lean_decl">DCH.Parametric.Heap</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Queries/Stores.lean#L166" class="lean_decl">DCH.Primal.Stores.Directional</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/Insert.lean#L117" class="lean_decl">DCH.Incremental.addPoint_correct</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/Credit.lean#L101" class="lean_decl">DCH.Incremental.addPoint_cost</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/Seek.lean#L51" class="lean_decl">DCH.Incremental.seek_correct</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/Contact.lean#L44" class="lean_decl">DCH.Incremental.contact_ok</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/Credit.lean#L120" class="lean_decl">DCH.Incremental.upperChain</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/Base.lean#L57" class="lean_decl">DCH.Parametric.baseHeap</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Queries/UpperFace.lean#L17" class="lean_decl">DCH.Parametric.baseVertical_directional</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> For insertion history \(h\), the functional base uses \(O(1+h)\) retained space. It supports amortized insertion in \(O(L(h))\) and deletion in \(O(1+hL(h))\). A vertical query returns the minimizer active immediately to the right, or the empty answer. For a query line with nonempty activity interval, a right-contact query identifies an input attaining its finite right bound or detects that it is unbounded above. Both queries take \(O(L(h))\) worst-case work. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000122">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Store the input list and its incremental upper chain. Search the ordered chain at the given slope, breaking a tie toward the next active line. The right-contact search uses the ordered edge slopes and the query line’s position at them. Insertion pays for removing hidden vertices from the chain with their credits. Deletion filters the list and reconstructs the chain by at most \(h\) insertions. This is the arbitrary-time part of the construction in Lemma&#160;<a href="sect0004.html#lem:preparata">4.12</a>. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:mutable-chain-edits">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.14</span>
+    <span class="lemma_thmtitle">Edits and searches in a resident incremental upper chain</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:mutable-chain-edits">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000123"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#lem:directional-base">Lemma 4.13</a></li>
+          
+          <li><a href="sect0001.html#def:model">Definition 1.1</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/WriteMachine.lean#L23" class="lean_decl">DCH.Incremental.WriteMachine.write_runs</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/RemoveMachine.lean#L13" class="lean_decl">DCH.Incremental.WriteMachine.remove_runs</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/MutableQueries.lean#L153" class="lean_decl">DCH.Incremental.MutableQueries.vertical_runs</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/MutableQueries.lean#L146" class="lean_decl">DCH.Incremental.MutableQueries.contact_runs</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/VisibilityMachine.lean#L69" class="lean_decl">DCH.Incremental.WindowSearchMachine.visible_runs</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/WindowErase.lean#L139" class="lean_decl">DCH.Incremental.WindowErase.pending</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/RangeEraseMachine.lean#L82" class="lean_decl">DCH.Incremental.WindowErase.clearWindow_runs</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/NativeCredit.lean#L53" class="lean_decl">DCH.Incremental.AddPointMachine.insert_runs</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> Store the incremental upper chain in a red-black tree with one four-field record at each internal node. A second four-field record for each payload holds its coordinates and two neighbor handles. Publication of a supplied payload and deletion at a given abscissa each take \(O(d+1)\) instructions at tree depth \(d\). Vertical and right-contact queries on this tree take \(O(L(n))\) instructions and return the heap intact. Given an insertion point, the machine decides whether it lies outside the old upper closure. Given the two surviving endpoint abscissae, it removes the \(k\) obsolete vertices in the functional algorithm’s order in \(O((k+1)L(n))\) time, with peak storage bounded by the initial heap size. The complete insertion starts from the empty index, installs the pivot and its surviving neighbors, and preserves the representation for the next call. Its amortized time is \(O(L(n))\), and its peak is at most six records above the input heap size. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000123">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Search by abscissa, reversing the parent links along the traversal. Insertion repairs the path with the red-black recolorings and rotations. Deletion frees the matched row, joins the two child spines and repairs underflows while restoring the ancestors. For queries, traverse the ordinary child pointers and retain the last passing payload. Strict cross-products implement the geometric tests even when a probe is exactly at an edge time. For insertion, the column predecessor and successor bracket the visibility test. The surviving prefix and suffix delimit an open interval. Repeatedly erase the first key in that interval. Each successful search removes one vertex and the last search detects the end. The stored credits of the removed vertices pay for their searches and deletions. Each of the three possible publications allocates at most one payload and one tree record. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:incremental-reclaim">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.15</span>
+    <span class="lemma_thmtitle">Reclamation of the incremental index</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:incremental-reclaim">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000124"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#lem:mutable-chain-edits">Lemma 4.14</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Machine/ArenaCall.lean#L42" class="lean_decl">DCH.PointerMachine.Arena.runs</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Machine/ArenaProjection.lean#L60" class="lean_decl">DCH.PointerMachine.Arena.Managed.sweep</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/TrackedInsert.lean#L19" class="lean_decl">DCH.Incremental.TrackedChain.insert_runs</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> An incremental index can share a heap with arbitrary caller records. Its amortized insertion time is \(O(L(n))\). It adds at most six owned records per insertion. All \(m\) owned records, including obsolete payloads, can be released in at most \(4m+1\) instructions with no additional space. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000124">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Add previous and next ownership pointers to each record. The finite controller links a new record at the head of the list and unlinks a released record from its two neighbors. Each original instruction takes at most eighteen instructions in the new controller. The two runs have the same peak number of records. Geometric records reached from the root and the payload catalog contain no pointers into the caller’s records. Clearing the unused argument registers gives the same property to the initial registers. Thus the caller retains every field of every record. For bulk release, save the next pointer, release the head, and advance. One final test detects the empty list. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:physical-base-deletion">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.16</span>
+    <span class="lemma_thmtitle">Deletion in the physical base heap</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:physical-base-deletion">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000125"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#lem:incremental-reclaim">Lemma 4.15</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/ResidentBase.lean#L70" class="lean_decl">DCH.Incremental.ResidentBase.insert_runs</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Incremental/BaseDeletion.lean#L55" class="lean_decl">DCH.Incremental.ResidentBase.delete_runs</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> The base heap on a shared pointer machine supports insertion in amortized \(O(L(n))\) time and deletion in \(O((n+1)L(n))\) amortized time, with \(O(n+1)\) additional peak storage. Each operation preserves every caller record. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000125">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Keep all inputs, including hidden points, in a singly linked list disjoint from the indexed region. On deletion, free the old region and start with an empty chain. Visit each input row once. Release the matching row. For every other row, save its old successor, link the row to the output list and insert its point into the new chain. The insertion credits telescope, and the resulting list represents precisely the initial point set with the target removed. On insertion, pushing one input row and growing the chart requires at most seven additional records. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:native-resident-batch">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.17</span>
+    <span class="lemma_thmtitle">Native resident updates in a shared hierarchy</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:native-resident-batch">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000126"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#lem:physical-base-deletion">Lemma 4.16</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/SecondaryHeader.lean#L91" class="lean_decl">DCH.Parametric.SecondaryHeader.create_runs</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/SecondaryPublish.lean#L47" class="lean_decl">DCH.Parametric.SecondaryHeader.edit_runs</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/SecondaryClear.lean#L43" class="lean_decl">DCH.Parametric.SecondaryHeader.clear_runs</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/ResidentBatch.lean#L59" class="lean_decl">DCH.Parametric.ResidentCommands.program_runs</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> A linked list of legal insertions and deletions can revisit any resident. The program produces the specified point sets in list order and preserves the other residents and the caller’s records. Its time is the sum of the individual amortized edit bounds plus constant time per command. Its peak space is linear in the largest intermediate resident population, the number of resident headers, and the caller’s live records. Clearing a resident with \(n\) points takes at most \(28+28n\) instructions and allocates no rows. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000126">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>A page points to a stable header holding the roots of its index, its ownership list, and its list of all inputs. Dispatch each command to that header. The live regions of distinct residents are disjoint, so a single edit preserves the representation of every other resident. Sum their credits to telescope over repeated visits. To clear a resident, sweep both lists and reset the header while retaining its historical extent descriptor. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:native-bucket-cleanup">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.18</span>
+    <span class="lemma_thmtitle">Native redistribution of a resident bucket</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:native-bucket-cleanup">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000127"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#lem:native-resident-batch">Lemma 4.17</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/RegistryRegister.lean#L37" class="lean_decl">DCH.IntervalTree.Registry.Native.register_runs</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/RegistryEdit.lean#L30" class="lean_decl">DCH.IntervalTree.Registry.Native.edit_runs</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/RegistryEnumerate.lean#L51" class="lean_decl">DCH.IntervalTree.Registry.Native.enumerate_runs</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/BucketPlacement.lean#L47" class="lean_decl">DCH.IntervalTree.BucketMemory.Native.erase_runs</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/BucketClear.lean#L18" class="lean_decl">DCH.IntervalTree.BucketMemory.Native.clear_runs</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/BucketCleanup.lean#L32" class="lean_decl">DCH.IntervalTree.BucketMemory.Native.clean_runs</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> Suppose a resident holds \(n\) lines with distinct live handles and every destination ends with at most \(b\) points. One pointer-machine program restores each line to its canonical owner and discards lines with no canonical owner. Its amortized work is \(O(1+n\log (b+2))\). Its peak is linear in the caller’s live records, the registered sites, the resident population, \(n\), and \(b\). </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000127">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>The actual, canonical and settled lists store their counts at separate sentinels. Following the actual list backwards and prepending each handle produces a snapshot in forward order. Detach the saved lines, release the old resident’s index and inputs once, then read each saved line’s canonical owner and insert it there. Each insertion charges the current resident credit, so successive visits to one destination telescope. The final sweep releases every snapshot row and preserves the resulting resident headers, navigation pointers and external records. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:native-edited-queries">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.19</span>
+    <span class="lemma_thmtitle">Native queries after resident edits</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:native-edited-queries">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000128"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#lem:native-resident-batch">Lemma 4.17</a></li>
+          
+          <li><a href="sect0004.html#lem:feasible-descent">Lemma 4.37</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/MutableEpochQueries.lean#L38" class="lean_decl">DCH.Primal.Physical.SecondaryEpoch.current_rep</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/MutableEpochQueries.lean#L52" class="lean_decl">DCH.Primal.Physical.SecondaryEpoch.vertical6_runs</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/MutableEpochQueries.lean#L73" class="lean_decl">DCH.Primal.Physical.SecondaryEpoch.contact6_runs</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> In a first-bootstrap epoch with a represented directory and resident sets, the native vertical and right-contact queries take \(O(j)\) instructions. Both restore the entire six-field heap. The vertical query uses \(O(j)\) temporary path records, and the contact query allocates none. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000128">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Replace each reference tree by the balanced tree actually held in its resident. Its represented set and the epoch’s geometric invariant agree. At a vertical probe the resident returns a right-active line. At a contact probe it returns the exact candidate of its reference tree, including on an infeasible intermediate query, so the adaptive directory follows the same branches. Count visits along that path. The vertical program collects the path before releasing its temporary rows, preserving all original metadata across both phases. </p>
+
+  </div>
+</div>
+<div class="theorem_thmwrapper theorem-style-plain" id="thm:kinetic">
+  <div class="theorem_thmheading">
+    <span class="theorem_thmcaption">
+    Theorem
+    </span>
+    <span class="theorem_thmlabel">4.20</span>
+    <span class="theorem_thmtitle">Paper Theorem 6, lines 1477–1527</span>
+    <div class="thm_header_extras">
+
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#thm:kinetic">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000129"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:activity">Definition 4.8</a></li>
+          
+          <li><a href="sect0001.html#def:cost">Definition 1.2</a></li>
+          
+          <li><a href="sect0004.html#lem:preparata">Lemma 4.12</a></li>
+          
+          <li><a href="sect0004.html#lem:kinBoost">Lemma 4.11</a></li>
+          
+          <li><a href="sect0004.html#lem:epochs">Lemma 4.7</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/PaperHull.lean#L18" class="lean_decl">DCH.Kinetic.paperKineticHeap</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Kinetic/MergerOptimal.lean#L16" class="lean_decl">DCH.Kinetic.optimal_of_merger</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Kinetic/Optimal.lean#L79" class="lean_decl">DCH.Kinetic.calls_trace_cost</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="theorem_thmcontent">
+  <p>  With \(n\) the pre-operation live size, a linear-space kinetic heap has amortized \(O(\log n)\) updates and amortized \(O(1)\) monotone minimum queries. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000129">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p> Start with \(D(N)=O(N\log N)\), obtaining \(O(\log ^2 N)\) after one bootstrap and \(O(\log N)\) after the second. When deletion makes the historical count exceed twice the live size, enumerate the balanced dictionary of live lines and rebuild at the current kinetic time. The Lean proof composes these three algorithms and sums the local time inequalities over mixed traces. The merger contract supplies the geometric primitive. Before joining, the primary removes dormant records in its two inputs, so disjoint live sets suffice even after a coordinate was deleted and reinserted. Two ordered indexes maintain the root chain and its private forward addresses. A seek stores the address in the representative slot. A forward query follows these links and stores the address it reaches. The functional bound counts retained records and operation counters. The unconditional pointer-machine statement above remains open. </p>
+
+  </div>
+</div>
+<h2 id="a0000000020">4.3 Parametric queries and the interval tree</h2>
+<div class="definition_thmwrapper theorem-style-definition" id="def:query-index">
+  <div class="definition_thmheading">
+    <span class="definition_thmcaption">
+    Definition
+    </span>
+    <span class="definition_thmlabel">4.21</span>
+    <span class="definition_thmtitle">Index used by the query routines</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#def:query-index">#</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:activity">Definition 4.8</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/IntervalTree/Search.lean#L16" class="lean_decl">DCH.IntervalTree.Index</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/IntervalTree/Search.lean#L23" class="lean_decl">DCH.IntervalTree.Index.Placed</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/IntervalTree/Search.lean#L30" class="lean_decl">DCH.IntervalTree.Index.Ordered</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/IntervalTree/Search.lean#L37" class="lean_decl">DCH.IntervalTree.Index.Covers</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/IntervalTree/LimitQuery.lean#L23" class="lean_decl">DCH.IntervalTree.Index.Anchored</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/IntervalTree/LimitQuery.lean#L62" class="lean_decl">DCH.IntervalTree.LimitQuery</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/IntervalTree/Resident.lean#L25" class="lean_decl">DCH.IntervalTree.Resident.Rep</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="definition_thmcontent">
+  <p> An index is a sequence of bucket visits and binary routing decisions ending at a stop. At a cut \(c\), equality routes right. In the ordinary ordered index, coverage at \(x\) requires an attaining line in an ancestor bucket or one placed on an interval containing \(x\) strictly to the chosen side of each intervening cut. In the limiting index, each ancestor union at a cut attains the full minimum there, and the path union attains it at every query. In both cases all stored lines are live. A resident representation supplies a secondary heap for each visited bucket and a bound on its historical size. </p>
+
+  </div>
+</div>
+<div class="definition_thmwrapper theorem-style-definition" id="def:it">
+  <div class="definition_thmheading">
+    <span class="definition_thmcaption">
+    Definition
+    </span>
+    <span class="definition_thmlabel">4.22</span>
+    <span class="definition_thmtitle">Supporting, lines 1844–1937</span>
+    <div class="thm_header_extras">
+
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#def:it">#</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:query-index">Definition 4.21</a></li>
+          
+          <li><a href="sect0004.html#lem:blocks">Lemma 4.6</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><span class="lean_decl">DCH.IntervalTree.Rep</span></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="definition_thmcontent">
+  <p>  In a B-tree of degree \(\Theta (g)\) keep all chunk endpoints inserted in the epoch, including sentinels at both infinities. A chunk consists of \(\Theta (h)\) consecutive envelope lines, with a smaller sole chunk allowed. Its canonical node is the lowest common ancestor of its two endpoint leaves. An active line has exactly one actual storage node whose span covers its own activity interval. A line absent from the block envelope may occur once in any secondary structure (superfluous). A live active line stored away from its canonical node is lazily moved. A node’s span is the closed ordered interval from its least endpoint to its greatest endpoint. Store one leaf per distinct finite boundary key, ordered lexicographically by the real abscissa and the pair of incident line identities. Use a geometric ordering on identities (for instance their coefficients) available by constant-time comparisons. Adjacent chunks within a block share their common boundary key. Nonchunk activity endpoints have keys in the same order but need no leaf. Extend both incident activity intervals to their shared key, using the right segment after the key. At tied abscissae both neighboring lines attain the same real value. Use one global key for each infinity. Every node knows its canonical lines, its actual lines, and the two exceptional counts. At least half its actual lines are active and canonical. Keep line and chunk handles for \(O(1)\)-time access to both memberships. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:itPath">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.23</span>
+    <span class="lemma_thmtitle">Supporting, lines 1855–1937</span>
+    <div class="thm_header_extras">
+
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:itPath">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000130"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:it">Definition 4.22</a></li>
+          
+          <li><a href="sect0004.html#lem:localEpoch">Lemma 4.10</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/IntervalTree/Search.lean#L126" class="lean_decl">DCH.IntervalTree.path_min</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p>  The minimum over secondary structures on a search path is the global minimum at its query coordinate. Each secondary has \(O(g^2h^2)\) actual lines, hence at most \(\log ^4 N\) historical insertions for sufficiently large \(N\) under the local rebuilding rule. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000130">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p> Each block has an attaining line whose storage span contains the coordinate. The tree search visits its node. Extra answers come from live lines. Search for a probe just after all tags with the query abscissa. For each block its ordered activity intervals cover the probe and project to attaining lines. A line chosen using this right-side rule has the correct value at a tie. Within one block all chunks with canonical node \(u\) must bridge between children of \(u\). Disjoint ordered chunk interiors give \(O(g)\) of these, also allowing shared endpoints. Multiply by \(O(gh)\) blocks and \(O(h)\) lines per chunk, then by two for exceptional occupants. The factor \((\log \log N)^{-2}\) in \(g^2h^2\) absorbs fixed constants, including historical-size rebuilding, before applying a general \(D\). </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:itMaintain">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.24</span>
+    <span class="lemma_thmtitle">Supporting, lines 1939–2034</span>
+    <div class="thm_header_extras">
+
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:itMaintain">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000131"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:it">Definition 4.22</a></li>
+          
+          <li><a href="sect0004.html#thm:joinDelete">Theorem 4.5</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><span class="lean_decl">DCH.IntervalTree.update_correct</span></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p>  Singleton insertion, joining blocks and repairing a deleted envelope piece preserve storage coverage, locator uniqueness and the density bound. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000131">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p> On a join, compute the new envelope and partition it. Insert chunk endpoints. On a B-tree split the old canonical position maps to one of the two children of the promoted separator or to their parent. Compare with the split key using the cached chunk endpoints. Redistribute canonical lists, destroy the split secondary and reinsert its active lines at their canonical nodes. The join only shrinks activities. Hidden lines may stay superfluous until a cleaning. On deletion, remove the line wherever stored. Rechunk the exposed segment and the two boundary chunks, borrowing one neighbor for an undersized remainder. Use one-sided or empty lists at the ends. Existing positions covering the new interval remain valid, a newly visible absent line enters at its canonical node, and an inadequate span requires a forced move. After each batch clean any touched node whose exceptional fraction exceeds one half, including those affected by deletion. Destroy the secondary, discard superfluous lines and place all remaining lines at their canonical nodes. Credit at least half its occupants for the clean. Counters must be updated for both actual and canonical lists after a split. The Lean placement proofs establish span preservation for joins and repairs. A single batch of clean operations restores the half-density invariant simultaneously at all nodes, since every incoming occupant settles at its canonical owner. The function <span class="ttfamily">Chunks.push</span> maintains the ordered chunk partition while streaming new records. Its packing bound charges linear total list work. The packing argument for secondary buckets uses at most two positive-width chunks per separator of a single envelope. The balanced routing page tests the midpoint between the adjacent child extrema for strictly ordered real keys. <span class="ttfamily">Root.ordered_layout</span> derives the query ordering from the actual endpoint B-tree. A page of \(d\) children uses at most \(\lceil \log _2 d\rceil \) routing comparisons. The materialized tree visits at most one secondary per B-tree level. The root-guided insertion and reuse routine preserves strict order. For a reference snapshot, <span class="ttfamily">Snapshot.query_correct</span> constructs both directed indexes and proves the full feasible-interval result, including empty inputs, from the block sets. No coverage hypothesis on the built index is needed. The cost of searching the built indexes uses their heights and the times of the secondary queries. This snapshot construction does not bound the work of updating an existing index. The split-owner proof gives coverage after redistribution and bounds the size of the destroyed actual and canonical lists by three times the old canonical population under the density invariant. For the actual output of the chunk packer, the boundary pair on each finite side determines the entire closed range. Every chunk has positive width, consecutive ranges share an endpoint, and all previous chunks precede all later ones in envelope order. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:itCount">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.25</span>
+    <span class="lemma_thmtitle">Supporting, lines 2036–2128</span>
+    <div class="thm_header_extras">
+
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:itCount">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000132"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:it">Definition 4.22</a></li>
+          
+          <li><a href="sect0004.html#lem:blocks">Lemma 4.6</a></li>
+          
+          <li><a href="sect0004.html#lem:itMaintain">Lemma 4.24</a></li>
+          
+          <li><a href="sect0004.html#lem:itPath">Lemma 4.23</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><span class="lean_decl">DCH.IntervalTree.insertion_count</span></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p>  For \(N\) lines inserted and at most \(N\) deleted, \(O(N)\) chunks and endpoint leaves are created, and \(O(Nh)\) insertions occur in secondary structures before local history rebuilds. Maintaining joins, lookup of canonical nodes and these secondary insertions takes \(O(N\log N)\). </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000132">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p> There are \(O(Nh)\) newly processed lines at joined or newly surfaced envelopes. Pack into chunks of order \(h\), allowing \(O(1)\) boundary chunks per deletion and one small sole chunk per block creation. Each new chunk’s canonical node costs \(O(\log N)\) to find. There are \(O(N/g^i)\) nodes and splits at height \(i\) above the leaves. A low node holds \(O(g^i)\) endpoint keys. A finite key identifies two lines in a single live block, each held in exactly one block. At most two current chunks use the same finite key, so the node is canonical for \(O(g^i h)\) lines whose chunk has a finite endpoint. A sole all-real chunk is canonical only at the root. Its lines contribute \(O(gh^2)\) to a root split. During one capacity epoch the root splits at most once per height, giving \(O(gh^3)=O(N)\) additional reinsertions. The count in the paper, using its coarser low-node bound, is </p>
+<div class="displaymath" id="a0000000133">
+  \[  O\left(\frac{N}{g^4}g^4+ \sum _{i=1}^3\frac{N}{g^i}\frac{g^{i+1}}{\log \log N}\right)=O(Nh).  \]
+</div>
+<p> A split needs to examine both its canonical list and its actual list, bounded by this same quantity up to constants. Charge a clean to previously created exceptional occupants. A line becomes superfluous at most once per rank and lazy occurrences are charged to rechunked lines. Use cached canonical positions on reinsertion. For a fixed split separator each old chunk home can be recomputed in constant time. Forced reinsertions due to deletion belong to a newly processed chunk. Each secondary insertion costs \(O(\log \log N)\). The endpoint insertion builds the split halves and records their heights. For a maximum chunk size \(c\), <span class="ttfamily">History.split_budget</span> charges \((2g)^ic\) for heights \(1\le i\le 3\) and \(g^4\) at higher splits. The sum over the entire history is at most \((14c+2)\) times the final number of keys. The proof excludes the exceptional root from the node potential and covers every increase in tree height. The checked deletion routine includes both neighboring chunks whenever they exist, so an exposed deletion processes at most \(|L|+6h\) records. It proves the exact new hull order and restores all chunk sizes. Counting the small sole chunks as well, <span class="ttfamily">historical_chunk_count</span> bounds births by \(10N\) for the deletion traces of the actual carry lifetimes, given their assigned historical weights and at most \(N\) deletions in total. Each finite endpoint in a built index has an incident pair of lines from its own block. Pair separation and disjoint live blocks give at most two current chunks per finite key. The theorem <span class="ttfamily">low_home_size</span> translates this into a bound on canonical line occurrences at each nonroot node whose endpoints are installed. The historical-key lift proves the required pair separation for distinct input abscissas. <span class="ttfamily">actual_secondary_capacity</span> gives the high-node bound on internal pages using their actual separating keys, half density, local rebuilding and an owning chunk for each settled line. At a terminal slot every assigned chunk contains its leaf key, since its finite boundaries are installed. In the empty layout the whole line is the only possible positive-width range. Thus the terminal estimate has the same form. The epoch with \(2^j\) to \(2^{j+1}\) insertions, \(j\ge 256\), has historical count at most \(j^4\) at every secondary satisfying these ownership and density invariants. See <span class="ttfamily">all_secondary_capacity</span> and <span class="ttfamily">epoch_secondary_history</span>. </p>
+<p>The cached endpoint tree stores the two extreme keys of each child. Its binary directory records a logarithmic search path and shares untouched siblings. Replacing a single child updates this path. Replacing a child by a pair enumerates the bounded directory, and reconstructs it by successive pairing rounds. On overflow it splits the directory between two B-tree nodes. The proof of <span class="ttfamily">Cached.Root.run_cost</span> telescopes the scan charges against nodes created, including leaf pairs and root growth. For at most \(2^{j+6}\) endpoint insertions the total is at most \(100j\) times their count. <span class="ttfamily">Cached.Root.canonical_index</span> proves coverage of the actual cached comparison layout for arbitrary finite blocks and canonical assignments. The addressed refinement preserves secondary affiliations and hidden-line witness spans through endpoint splits; see the physical update proofs below. </p>
+
+  </div>
+</div>
+<div class="definition_thmwrapper theorem-style-definition" id="def:epoch-schedule">
+  <div class="definition_thmheading">
+    <span class="definition_thmcaption">
+    Definition
+    </span>
+    <span class="definition_thmlabel">4.26</span>
+    <span class="definition_thmtitle">Fixed-epoch schedule and maintained index</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#def:epoch-schedule">#</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0003.html#def:merger-interface">Definition 3.1</a></li>
+          
+          <li><a href="sect0004.html#def:query-index">Definition 4.21</a></li>
+          
+          <li><a href="sect0001.html#def:cost">Definition 1.2</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Kinetic/Parameters.lean#L17" class="lean_decl">DCH.Kinetic.degree</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Kinetic/EpochCosts.lean#L13" class="lean_decl">DCH.Kinetic.rankBudget</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/IntervalTree/Barriers.lean#L47" class="lean_decl">DCH.IntervalTree.Ledger.Scheduled</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/IntervalTree/MaintainedQuery.lean#L17" class="lean_decl">DCH.IntervalTree.Maintenance.Rep</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/CostTrace.lean#L20" class="lean_decl">DCH.Parametric.Outer.Catalog.Dynamic.CostTrace</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="definition_thmcontent">
+  <p> For \(j\ge 256\), put \(e=\lfloor \log _2 j\rfloor -3\). Use degree \(2^e\) and rank budget \(h=1+\lfloor (j+1)/e\rfloor \). A trace starts empty. Insertion of a fresh live coordinate with a valid ticket requires room under the \(2^{j+1}\) historical cap. Erasure uses a live directory entry. Record the sequence of secondary calls and the primary and total work. The maintained index tracks chunk placements, live resident lines and coverage of their promised spans. The ledger records promotions, witness removals and forced moves at bounded ranks. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:witness">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.27</span>
+    <span class="lemma_thmtitle">Supporting, lines 2129–2187</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:witness">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000134"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:epoch-schedule">Definition 4.26</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/IntervalTree/Barriers.lean#L131" class="lean_decl">DCH.IntervalTree.Ledger.scheduled_forced_moves</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/CatalogTrace.lean#L75" class="lean_decl">DCH.Parametric.Outer.Catalog.forced_and_issues</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/ForcedHistory.lean#L60" class="lean_decl">DCH.Parametric.Outer.Catalog.Dynamic.CostTrace.witness</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/ForcedHistory.lean#L100" class="lean_decl">DCH.Parametric.Outer.Catalog.Dynamic.CostTrace.forced</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> For a legal block schedule with \(N\) insertions, \(d\) external deletions and an integer \(0\le b\le h\), the number of forced relocations is \(O(Nb+d(1+h/(b+1)))\). </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000134">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>The ledger requires a legal schedule. For each trace, <span class="ttfamily">CostTrace.witness</span> constructs that schedule and its span guarantees from each insertion and erasure. When a join hides a line \(a\) that is still stored, its two pre-join neighbors witness that its feasible interval against them fits the old storage span. Infinite endpoints need only the finite neighbor. Keeping those witnesses alive precludes a forced relocation when \(a\) resurfaces. A promotion makes a given line a new witness for at most two old neighbors. On deleting a witness, retire its certificates and credit their owners one coin each. At the scheduled barrier ranks credit all lines in the promoted block and clear old witness obligations. Thus a line receives at most \(b\) barrier deposits, and a deleted witness incurs at most \(O(1+h/(b+1))\) credits. A resurfacing line that must move spends its coin. An already visible line whose own activity interval expands is an immediate neighbor of the deleted line, giving at most two additional moves per deletion. Drop witnesses when a hidden line is discarded and when an owner surfaces. Witnesses and coins can be ghost state. They require no pointer-machine time to clear at a barrier. The Lean neighbor certificate determines the whole activity interval, even at the two ends. The verified ledger constructs the witness pairs from the old envelope list and charges each removed witness by its current column size. For stride \(\lfloor h/(b+1)\rfloor +1\), <span class="ttfamily">Ledger.scheduled_forced_moves</span> proves that the number of moves of resurfacing lines is at most \(Nb+2d(1+\lfloor h/(b+1)\rfloor )\) for a legal ledger history of block promotions. The outer implementation performs the multiway carry on its actual rank slots, returns the retired and issued root chains, and permits physical placement changes between consecutive joins. <span class="ttfamily">DCH.Parametric.Outer.forced_of_calls</span> derives the rank schedule from these calls and proves at most \(2Nb+2d(1+\lfloor h/(b+1)\rfloor )\) forced resurfacing moves, conditional on the interval-tree placements satisfying their geometric invariants. Here \(N\) counts insertions including repeated coordinates. A deletion clears that line’s row, column and rank, allowing a new rank-zero lifetime. <span class="ttfamily">DCH.Parametric.Outer.forced_of_spans</span> also derives block membership and disjointness from the physical primary slots. For the physical interval tree, an exposed line promises its exact activity interval and a hidden line promises its resident node’s span. <span class="ttfamily">Maintenance.population_join</span> verifies the join guard. <span class="ttfamily">Maintenance.transact_pledge</span> proves that an unreported survivor retains this promise across the full transaction, and <span class="ttfamily">Maintenance.placement_guard</span> derives the placement condition for a complete new block catalog. <span class="ttfamily">Maintenance.forced_join_zero</span> rules out forced heap deletions during a promotion. <span class="ttfamily">Maintenance.forced_erase_bound</span> bounds the actual failed comparisons in a deletion by the ledger’s resurfacing list plus two. Each handle appears at most once in the enrollment pass. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:vertical-bootstrap-of-merger">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.28</span>
+    <span class="lemma_thmtitle">Vertical-query bootstrap from a merger</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:vertical-bootstrap-of-merger">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000135"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0003.html#def:merger-interface">Definition 3.1</a></li>
+          
+          <li><a href="sect0004.html#lem:symbolic-mixed-epoch">Lemma 4.32</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Bootstrap.lean#L34" class="lean_decl">DCH.Parametric.secondaryCap</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Bootstrap.lean#L37" class="lean_decl">DCH.Parametric.boost</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/TaggedKernel.lean#L144" class="lean_decl">DCH.Parametric.Outer.Catalog.Tagged.kernel</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/OptimalHull.lean#L18" class="lean_decl">DCH.Parametric.bootstrap</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/OptimalHull.lean#L29" class="lean_decl">DCH.Parametric.directionalBootstrap</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> Given a merger satisfying its correctness, space and amortized time contract, the functional arbitrary-time construction transforms a secondary with vertical queries and monotone deletion budget \(D\) into one with deletion budget \(D(L(N)^4)^2+L(N)\) up to constant factors. Here \(L\) is the integer logarithmic budget in Definition&#160;<a href="sect0001.html#def:cost">1.2</a>. The direction-sensitive version additionally transports the directed tie and feasible right-contact queries used by the primal hull. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000135">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>The tagged kernel packages the fixed-epoch transformation and the historical ticket directory. Rebuild at changes of the epoch exponent. Monotonicity bounds the charge at \(j^4\) by the charge at \(L(N)^4\). A discontinuous \(D\) can distinguish this argument from the unrounded fourth power in Theorem&#160;<a href="sect0004.html#thm:verticalBoost">4.29</a>. </p>
+
+  </div>
+</div>
+<div class="theorem_thmwrapper theorem-style-plain" id="thm:verticalBoost">
+  <div class="theorem_thmheading">
+    <span class="theorem_thmcaption">
+    Theorem
+    </span>
+    <span class="theorem_thmlabel">4.29</span>
+    <span class="theorem_thmtitle">Paper Theorem 8, lines 1724–1738 and 1776–2205</span>
+    <div class="thm_header_extras">
+
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#thm:verticalBoost">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000136"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:activity">Definition 4.8</a></li>
+          
+          <li><a href="sect0001.html#def:cost">Definition 1.2</a></li>
+          
+          <li><a href="sect0003.html#thm:merger">Theorem 3.68</a></li>
+          
+          <li><a href="sect0004.html#lem:itPath">Lemma 4.23</a></li>
+          
+          <li><a href="sect0004.html#lem:itMaintain">Lemma 4.24</a></li>
+          
+          <li><a href="sect0004.html#lem:itCount">Lemma 4.25</a></li>
+          
+          <li><a href="sect0004.html#lem:witness">Lemma 4.27</a></li>
+          
+          <li><a href="sect0004.html#lem:localEpoch">Lemma 4.10</a></li>
+          
+          <li><a href="sect0004.html#lem:vertical-bootstrap-of-merger">Lemma 4.28</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><span class="lean_decl">DCH.Parametric.verticalBoostExists</span></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="theorem_thmcontent">
+  <p>  Assume a linear-space lower envelope structure with amortized insertion \(O(\log N)\), amortized deletion \(O(D(N))\) for positive nondecreasing \(D\), and worst-case vertical query \(O(\log N)\), with \(N\) historical insertions. Then an instance exists with the same insertion, query and space bounds and deletion \(O(D(\log ^4 N)^2+\log N)\) amortized. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000136">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p> The Lean transformation takes the two-input merger contract of Theorem&#160;4 as its primary. Its secondary needs only vertical queries. Put \(K=\lfloor \log ^4 N\rfloor \) and \(F=\max (1,D(K))\). Choose \(b=\min (h,\lfloor (\log N)/F\rfloor )\), rounded using integer \(h\). Then \(NbF=O(N\log N)\) and \(dF(1+h/(b+1))=O(d(F^2+\log N))\), including \(b=0\) and \(b=h\). Forced and explicit deletions account for the expensive secondary calls. Local history rebuilds cost \(O(\log \log N)\) per charged secondary operation, within the \(O(Nh)\) operation count since each forced arrival lies in a rebuilt chunk. Thus the fixed-capacity trace costs \(O(N\log N+d(F^2+\log N))\) plus queries. A search takes \(O(h)\) steps each with \(O(\log g)\) key search and one query in a \(K\)-sized secondary. The B-tree and Join-Delete forest have linear space, and each line occupies at most one secondary. To express this bound at each operation’s historical count \(N_i\), start an epoch at \(M=2^j\) insertions. At most \(M\) lines seed it and at most \(M\) new insertions occur before the next epoch. Choose the tree parameters for capacity \(2M\), but use \(K=\lfloor \log ^4 M\rfloor \) in \(F\) and the barrier rule. The bound on local history is \(O(\log ^4(2M)/(\log \log (2M))^2)\le K\) for sufficiently large \(M\). Thus \(D(K)\le D(\log ^4 N_i)\) even if \(D\) jumps inside the epoch. Building from the seed and reserving the epoch’s \(O(M\log M)\) insertion budget can be charged to the preceding \(M/2\) insertions, once per doubling, with a constant base case. Queries during an epoch retain their absolute per-call bound. The later current-size conversion can use live-size epochs after the two bootstrap rounds have made deletion logarithmic. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:mutable-epoch">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.30</span>
+    <span class="lemma_thmtitle">Mutable fixed epoch in Section 3.6</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:mutable-epoch">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000137"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:epoch-schedule">Definition 4.26</a></li>
+          
+          <li><a href="sect0004.html#lem:feasible-descent">Lemma 4.37</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/ReachableQuery.lean#L88" class="lean_decl">DCH.Parametric.Outer.Catalog.Dynamic.Reach.vertical</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/ReachableQuery.lean#L97" class="lean_decl">DCH.Parametric.Outer.Catalog.Dynamic.Reach.directional</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/ReachableQuery.lean#L108" class="lean_decl">DCH.Parametric.Outer.Catalog.Dynamic.Reach.contact</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/ReachableSpace.lean#L72" class="lean_decl">DCH.Parametric.Outer.Catalog.Dynamic.Reach.space</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/TraceVolume.lean#L99" class="lean_decl">DCH.Parametric.Outer.Catalog.Dynamic.VolumeTrace.linear</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/EpochSummary.lean#L26" class="lean_decl">DCH.Parametric.Outer.Catalog.epoch_primary_time</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> Let \(j\ge 256\) and allow at most \(2^{j+1}\) historical insertions starting from the empty epoch. Let \(N\) count insertions and \(d\) successful deletions. Given the general merger interface, a vertical secondary heap, and stable tickets identifying the stored inputs, every legal mixed update sequence preserves the envelope queried at any real time. A vertical query takes worst-case \(O(j)\) work. The whole structure retains \(O(2^j+N+1)\) records, and all emitted old and new chunks together report \(O(Nh)\) line entries. Here \(h=1+\lfloor (j+1)/(\lfloor \log _2 j\rfloor -3)\rfloor \). The primary and chunk update work totals \(O((N+d)j)\). </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000137">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Induct over the recorded calls. Reachability bounds both the number of blocks and the number of issued endpoint keys. These bounds and the maintained representation give vertical work at most \((36C+13)j\) for secondary factor \(C\), with the corresponding bound for right contacts when supplied by the secondary. The volume accounting charges at most \(56Nh\) entries across retired and issued chunks. The primary trace bound pays for the actual carry and erasure work and bounds issued chunks by \(7(N+d)\). The storage bound counts the live primary, retained endpoint keys and resident heaps. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:physical-mixed-epoch">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.31</span>
+    <span class="lemma_thmtitle">Mixed update time in a fixed epoch</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:physical-mixed-epoch">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000138"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#lem:mutable-epoch">Lemma 4.30</a></li>
+          
+          <li><a href="sect0004.html#lem:witness">Lemma 4.27</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/ForcedHistory.lean#L100" class="lean_decl">DCH.Parametric.Outer.Catalog.Dynamic.CostTrace.forced</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/MixedEpoch.lean#L66" class="lean_decl">DCH.Parametric.Outer.Catalog.Dynamic.CostTrace.fixed_epoch</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> For all legal mixed updates in the preceding epoch and any barrier parameter \(b\), the actual number of failed secondary residency tests is at most \(2Nb+2d(1+\lfloor h/(b+1)\rfloor )+2d\). If distinct increasing input pairs have distinct crossing times and the secondary deletion bound \(D\) is monotone, the entire update sequence costs \(O((N+2^j)j+dD(j^4)^2)\). </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000138">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>The primary carry reads its actual source blocks and promotes their union, including all hidden lines. After each transaction, the resident ticket table and the protected spans supply the next witness placement. Singleton publications and promotions have zero failed tests. An erasure can also widen the two old neighbors’ activity intervals. The other failed tests are forced events for lines exposed on the repaired block. The clock for endpoint insertions counts the keys of every issued chunk, including those issued and retired during the same public update. Taking \(b=\min (h,\lfloor j/(D(j^4)+1)\rfloor )\) gives the stated bound. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:symbolic-mixed-epoch">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.32</span>
+    <span class="lemma_thmtitle">Mixed update time for arbitrary historical crossings</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:symbolic-mixed-epoch">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000139"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#lem:physical-mixed-epoch">Lemma 4.31</a></li>
+          
+          <li><a href="sect0004.html#lem:feasible-descent">Lemma 4.37</a></li>
+          
+          <li><a href="sec-completion.html#def:retained-key">Definition 5.6</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/SeparatedEpoch.lean#L40" class="lean_decl">DCH.Parametric.Outer.Catalog.SymbolicTrace.comparison</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/SeparatedEpoch.lean#L62" class="lean_decl">DCH.Parametric.Outer.Catalog.SymbolicTrace.arbitrary_epoch</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/SeparatedEpoch.lean#L68" class="lean_decl">DCH.Parametric.Outer.Catalog.SymbolicTrace.queryRep</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/SymbolicSpace.lean#L98" class="lean_decl">DCH.Parametric.Outer.Catalog.SymbolicTrace.space</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/VerticalQueryMachine.lean#L275" class="lean_decl">DCH.Primal.Physical.VerticalQueryMachine.query_epoch</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/ContactQueryMachine.lean#L372" class="lean_decl">DCH.Primal.Physical.ContactQueryMachine.query_epoch</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/BaseQueryMachine.lean#L24" class="lean_decl">DCH.Primal.Physical.BaseQueryMachine.query_epoch</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/BaseQueryMachine.lean#L60" class="lean_decl">DCH.Primal.Physical.BaseQueryMachine.contact_epoch</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/BaseQuerySnapshot.lean#L404" class="lean_decl">DCH.Primal.Physical.BaseQuerySnapshot.epoch_snapshot</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/BaseQuerySnapshot.lean#L285" class="lean_decl">DCH.Primal.Physical.BaseQuerySnapshot.unique_of_shadow</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> Let \(j\ge 256\) and let \(N\le 2^{j+1}\) count all insertions in a fixed epoch, including reinsertion at previously deleted coordinates. For an arbitrary mixed input stream with stable line tickets and a monotone secondary deletion bound \(D\), the symbolic interval tree runs in \(O((N+2^j)j+dD(j^4)^2)\) update work over \(d\) successful deletions. It retains \(O(N+2^j+1)\) words and supports worst-case \(O(j)\) vertical, directional and feasible right-contact queries with the corresponding secondary operation. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000139">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Each finite crossing key stores its two defining input records. The routing comparison takes the mean of two encoded leaf values and evaluates the sign of a bounded-depth sparse polynomial using their serial exponents. Every finite execution prefix has ordinary separated comparison runs for all sufficiently small positive perturbations. Replaying the actual primary carries and deletion windows gives the same chunk names and line tickets in those runs. A pair of secondary heaps on original and lifted inputs pays for the original resident operations. The total work of the online symbolic run is bounded by a constant times the lifted secondary work plus the actual cost of its original primary reports. Taking limits on both sides of the separator proves the original-coordinate query invariant, including directed ties and coincident separator abscissas. </p>
+<p>Given a physical directory for this invariant and resident query routines that meet their time and space contracts, pointer programs answer a directional vertical query and a feasible right-contact query in \(O(j)\) instructions. The vertical search folds the answers along the path and reclaims its temporary stack. The right-contact search follows the child selected by the best bound seen so far. Both restore the initial heap. At the first bootstrap level, one static heap image contains the directory and both balanced-chain indexes for every resident structure. The snapshot assumes the geometric epoch invariant and distinct node names. A maintained shadow supplies the distinctness proof. The record bound sums the directory and index sizes at the nodes. The same heap serves every query. The contact search uses no additional heap records. </p>
+
+  </div>
+</div>
+<h4 id="a0000000140">The outer hierarchy and chunk reports.</h4>
+<p> In a fixed epoch the primary blocks have disjoint live sets, even when an earlier occurrence of an input point has been deleted. Each occupied slot holds a checked Join–Delete primary and a tree of named chunks. A carry reads the retired chains from the participating slots and builds a new partition at each successive rank. Deletion follows the input’s owner handle, finds its chunk and replaces it together with its two neighbors. <span class="ttfamily">DCH.Parametric.Outer.Catalog.exterior_reports</span> proves that the unchanged pieces on both sides retain their names, activity intervals and chunk bounds. </p>
+<p><span class="ttfamily">DCH.Parametric.Outer.Catalog.epoch_bounds</span> proves that \(N\) insertions and \(d\) external deletions create at most \(7(N+d)\) chunks over an epoch starting empty. This includes intermediate blocks created and retired during the same carry. Summing the two costed operations charges full-block scans to rank promotions, short chunks to retired blocks, and resurfacing lines to the loss of hidden lines. The rank allocator uses a proof-only kinetic state. The returned updates operate on the rank lists, primary blocks, handle directory and chunk trees. <span class="ttfamily">DCH.Parametric.Outer.Catalog.forced_and_issues</span> proves the chunk count and resurfacing bound for the same executions under the stated conditions on retained spans. All of these outer bounds use the general merger contract. At merger calls, stable line tickets additionally use the original-base link of the physical merger interface. <span class="ttfamily">DCH.Parametric.Ticket.create_output</span> and <span class="ttfamily">DCH.Parametric.Ticket.replace_output</span> verify ticket transfer through the returned locators. <span class="ttfamily">DCH.Parametric.Ticket.submit_stream</span> carries those tickets through the construction of the secondary edits. </p>
+<h4 id="a0000000141">Queries after mutable updates.</h4>
+<p> <span class="ttfamily">DCH.Parametric.Outer.Catalog.Dynamic.insert</span> publishes the singleton and processes every intermediate promotion in the actual carry. <span class="ttfamily">Dynamic.erase</span> applies the deletion patch and discards the deleted line even if it was hidden and still resident. Both preserve the exact reports of all live block slots. From a correctly tagged input stream, <span class="ttfamily">Dynamic.Reach.vertical</span> proves a worst-case cost of at most \((36c+13)j\) at arbitrary times after every such update, where \(c\) is the secondary’s constant. The number of keys is bounded by twice the number of issued chunks; repeated endpoints do not increase this bound. The proof derives the block-count limit from the live rank buckets. <span class="ttfamily">Dynamic.Reach.directional</span> and <span class="ttfamily">Dynamic.Reach.contact</span> give the directional and feasible right-contact versions with their respective secondary contracts. <span class="ttfamily">Dynamic.Reach.space</span> counts the primary caches, all chunk entries, stable handles, endpoint tree and secondary heaps, with an \(O(N+2^j+1)\) retained-space bound. <span class="ttfamily">Dynamic.VolumeTrace.linear</span> bounds the total number of issued and retired line entries by \(56Nh\), using the number currently present in the chunk trees as a reserve. Lemmas&#160;<a href="sect0004.html#lem:physical-mixed-epoch">4.31</a> and&#160;<a href="sect0004.html#lem:symbolic-mixed-epoch">4.32</a> bound the combined work on the same physical publication sequence. </p>
+<h4 id="a0000000142">The initialized interval tree.</h4>
+<p> The Lean implementation constructs an epoch from streams of upper-chain vertices. <span class="ttfamily">Install.stream</span> groups each stream into chunks and computes the two endpoint slopes from consecutive vertices. <span class="ttfamily">Seed.build</span> first installs their endpoints in the cached B-tree and then inserts whole chunks into resident secondary heaps. Two permanent sentinel leaves handle unbounded intervals. Finite coordinates are represented by \(x/(1+|x|)\), so every routing separator lies strictly between the sentinels and can be decoded to a real coordinate. <span class="ttfamily">Sentinels.separating_cuts</span> proves that each positive-width chunk assigned to an actual node meets one of that node’s fewer than \(2g\) separators. This supplies the \(j^4\) historical size bound for the initialized heap states. For \(j\ge 256\), with at most \(2^{j+1}\) total block input lines and the epoch’s block-count bound, <span class="ttfamily">Seed.vertical</span> uses only the vertical-query secondary interface. With secondary right-bound and directed-query operations, <span class="ttfamily">Seed.queries</span> and <span class="ttfamily">Seed.directional</span> prove worst-case \(O(j)\) vertical, directed vertical, and feasible right-bound queries. They read the actual heaps populated by the installation. <span class="ttfamily">Seed.build_work</span> proves \(O((N+1)j)\) construction time including the secondary potential. <span class="ttfamily">Seed.build_space</span> proves \(O(N+1)\) resident space by summing the line occurrences over all owners. The mutable epoch above also preserves the resident representation when subsequent carries, deletion reports, cleaning and B-tree splits update these structures. </p>
+<h4 id="a0000000143">Endpoint updates with stable addresses.</h4>
+<p> <span class="ttfamily">Addressed.update_owner</span> proves that processing the actual split events from child to parent gives the exact new lowest common ancestor of each previously stored endpoint pair. At one overflow the test compares both endpoints with the emitted separator and chooses the old node, its new sibling, or its parent. Root growth uses a freshly allocated parent. <span class="ttfamily">Addressed.update_span</span> proves that every unsplit address retains a closed endpoint span containing its previous span. <span class="ttfamily">Addressed.add_valid</span> preserves address uniqueness and all prior labels. <span class="ttfamily">Addressed.endpoint_work</span> and <span class="ttfamily">Addressed.split_work</span> transfer the logarithmic search bill and the level-weighted split-count bound to this addressed implementation. The resident store maintains separate actual, canonical and settled incidence lists per address. <span class="ttfamily">BucketMemory.split_ok</span> enumerates exactly the affected lists and disposes of the old heap once. Survivors are inserted at their new canonical owners. <span class="ttfamily">Maintenance.extend_ok</span> combines all levels of one endpoint insertion and proves preservation of the old envelope-activity cover. <span class="ttfamily">BucketMemory.splits_density</span> proves preservation of the half-settled invariant throughout the split batch. <span class="ttfamily">BucketMemory.erase_ok</span> accounts for an individual hypothetical deletion when a physical line handle must be removed. <span class="ttfamily">Maintained.valid</span> and <span class="ttfamily">Maintained.low_population</span> apply the chunk-packing estimates to the partition actually obtained by local deletion repair. <span class="ttfamily">Maintenance.secondary_history</span> derives the same \(j^4\) bound for dynamic physical addresses from the maintained partitions and the half-settled counts. <span class="ttfamily">Maintenance.vertical</span>, <span class="ttfamily">Maintenance.directional</span> and <span class="ttfamily">Maintenance.contact</span> read the addressed tree and return their answers in worst-case \(O(j)\) time. <span class="ttfamily">Maintenance.Rep.extend</span> preserves the required query representation through endpoint insertions. <span class="ttfamily">Addressed.putExtent_ok</span> verifies the cached node extremes used for constant-time span tests. <span class="ttfamily">Maintenance.writeChunk_sound</span> proves the stream installation uses one LCA lookup and preserves the geometry of every active physical line. The exact per-line activity endpoints are supplied by <span class="ttfamily">arcStream_geometry</span>. An individual reclassification can violate density only at its old actual owner. Testing that owner after each edit restores density. <span class="ttfamily">BucketMemory.revise_work</span> charges the single possible expensive deletion exactly when the old node fails its span test. <span class="ttfamily">BucketMemory.repair_ok</span> pays for physical cleanups with the decrease in exceptional handles. <span class="ttfamily">Maintenance.Stage.patch</span> consumes the named local catalog update, including the original exterior neighbors, and removes the externally deleted ticket. <span class="ttfamily">Maintenance.Stage.promotion</span> consumes the physical primary carry’s retired catalogs and named output. Both preserve the complete published chunk bounds and line activities. <span class="ttfamily">Maintenance.Stage.queries</span> recovers the physical query invariant from this catalog, and <span class="ttfamily">Maintenance.Stage.build</span> initializes the same representation. </p>
+<p><span class="ttfamily">Maintenance.split_cascade_work</span> bounds secondary relocations at all intermediate nodes of a split cascade. Low splits charge their old subtree’s endpoints; high splits use the fourth-power capacity. An all-real block chunk has no finite endpoint, requiring a separate charge at a root overflow. <span class="ttfamily">Maintenance.history_work</span> bounds the total split units over an arbitrary endpoint insertion sequence by \(65537 K(14h+2)+4hB H\), for \(K\) final distinct keys, maximum block count \(B\), chunk length parameter \(h\), and final tree height \(H\). The low-level crossing estimate uses distinct edge slopes for distinct ordered pairs of input points, including pairs from different blocks. <span class="ttfamily">Maintenance.key_work</span> charges the actual endpoint update to the same bank as <span class="ttfamily">BucketMemory.changeLine_work</span>. <span class="ttfamily">Maintenance.sub_history</span> bounds the secondary history by \(j^4\) also during partial enrollment or retirement from one full catalog. <span class="ttfamily">Maintenance.writes_work</span> pays for every insert, retirement and dirty-bucket cleanup over both publication phases. <span class="ttfamily">Maintenance.transaction_budget</span> includes the physical B-tree endpoint inserts, resident reclassifications, activity comparisons, and one LCA descent per newly issued chunk. Its bounds charge each published line \(O(\log j)\), each chunk \(O(j)\), and each failed resident-span test \(O(1+D(j^4))\). Across endpoint insertions the additional charge is represented by an increasing account on the actual endpoint history. <span class="ttfamily">Maintenance.clock_small</span> bounds it by \(O((K+2^j)j)\) for \(K\) endpoint insertions. All these inequalities include the change in the physical secondary potential. <span class="ttfamily">Maintenance.discard_work</span> charges one additional external heap deletion, including removal of a superfluous retained line. <span class="ttfamily">Maintenance.transaction_guard</span> verifies the ledger placement after the actual reported edits, using its published post-operation catalog. Across reachable mixed primary updates, <span class="ttfamily">Dynamic.VolumeTrace.linear</span> independently bounds all reported line occurrences by \(56N h\). The linear retained-space bound for the whole fixed epoch is <span class="ttfamily">Dynamic.Reach.space</span>. </p>
+<p>The mixed symbolic trace includes each intermediate promotion and locally repaired erasure. Its cost model reads the stable ticket and perturbation exponent of each defining input record. The public growing-size wrapper is formalized: <span class="ttfamily">SymbolicTrace.reticket</span> preserves every previous symbolic comparison and its cost when the coordinate directory grows. Each new epoch enumerates the surviving points, rebuilds their primary blocks, assigns fresh local tickets, and charges its startup and retirement at the historical doubling. The record-carrying refinement stores the point, ticket and perturbation exponent together. In each symbolic comparison the defining records supply all of the needed exponents. The checked evaluation costs at most 40 times the symbolic comparison. During promotion, the primary merges sorted ticket-bearing rows and follows their caller bases through the merger. During deletion the addressed merger supplies the exposure packet. The two measured record operations project to the corresponding fixed-epoch updates. An additional \(O(j)\) amortized charge per operation covers the row and chunk maintenance. The deletion projection takes its exposure packet from a merger satisfying its original-base identity contract. <span class="ttfamily">RecordCatalog.receipt_origin</span> verifies this connection for the addressed cascade. Compiling this particular cascade into one program remains a separate question. Lemma&#160;<a href="sec-completion.html#lem:spine-rounds">5.118</a> uses the physical hierarchy with a common directory. </p>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:caller-ticket-fields">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.33</span>
+    <span class="lemma_thmtitle">Ticket fields at the public merger interface</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:caller-ticket-fields">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000144"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0003.html#def:merger-interface">Definition 3.1</a></li>
+          
+          <li><a href="sect0001.html#lem:bounded-heap-frame">Lemma 1.3</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Merger/Machine/PublicLifetime.lean#L169" class="lean_decl">DCH.Merger.Physical.TwoSource.create_fields</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Merger/Machine/PublicLifetime.lean#L153" class="lean_decl">DCH.Merger.Physical.TwoSource.replace_fields</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/TicketStamp.lean#L107" class="lean_decl">DCH.Parametric.Ticket.Native.Stamp.stamp</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/TicketDelivery.lean#L103" class="lean_decl">DCH.Parametric.Ticket.Native.stamp_packet</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/TicketDelivery.lean#L29" class="lean_decl">DCH.Parametric.Ticket.Native.create_delivery</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/TicketDelivery.lean#L52" class="lean_decl">DCH.Parametric.Ticket.Native.replace_delivery</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/PublicTickets.lean#L25" class="lean_decl">DCH.Parametric.Ticket.Native.read_visible</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> Append a fixed number of words to each record of the public two-source merger. A seven-register loop traverses two linked streams, one of caller bases and one of original line tickets. Writing \(k\) tickets costs at most \(15k+9\) instructions and allocates no records. After marshalling, creation preserves the caller fields of every input record. A legal replacement preserves those fields on each address present both at entry and after disposal of the output-list cells. Both calls retain their original instruction count, output handles and peak record count. Given a returned locator and its tagged base, a five-register routine reads the coordinates and the original line ticket in at most eight instructions and performs no allocation. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000144">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Every allocation initializes the appended words. During replacement, the dispatch test preserves the heap, registration only adds records, the source splice preserves the address set, and retirement only removes records. Publication can allocate output nodes. Removing those nodes restores exactly the address set at the end of retirement. The renewal branch only removes records. Thus an address present at both ends remains live throughout the native instruction path. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:optimal-functional-hull">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.34</span>
+    <span class="lemma_thmtitle">Functional public hull from the two-input merger</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:optimal-functional-hull">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000145"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0003.html#def:merger-interface">Definition 3.1</a></li>
+          
+          <li><a href="sect0004.html#lem:vertical-bootstrap-of-merger">Lemma 4.28</a></li>
+          
+          <li><a href="sect0004.html#lem:directional-base">Lemma 4.13</a></li>
+          
+          <li><a href="sec-completion.html#lem:primal-queries">Lemma 5.9</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/KernelRounds.lean#L44" class="lean_decl">DCH.Parametric.twoRounds</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/OptimalHull.lean#L35" class="lean_decl">DCH.Parametric.optimalHeap</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/OptimalHull.lean#L40" class="lean_decl">DCH.Parametric.OptimalHull.heap</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/OptimalHull.lean#L42" class="lean_decl">DCH.Parametric.OptimalHull.operation</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/OptimalHull.lean#L56" class="lean_decl">DCH.Parametric.OptimalHull.trace</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/OptimalHull.lean#L60" class="lean_decl">DCH.Parametric.OptimalHull.storage</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Parametric/OptimalHull.lean#L63" class="lean_decl">DCH.Parametric.OptimalHull.total</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> Given a merger satisfying the creation, replacement, locator and cost contracts of Theorem&#160;4, the functional public hull supports all legal operations on arbitrary finite point sets. Updates cost amortized \(O(1+\log (n+1))\) and individual queries have the same worst-case bound. The retained storage is \(O(n+1)\), where \(n\) is the current live size. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000145">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Apply the directional and first-contact version of the bootstrap twice starting with the insertion-only upper chain. Eight rebuilt geometric charts recover public extreme points, tangents and boundary neighbors. The trace inequality sums the logarithms of the individual pre-operation live sizes. The construction uses the functional addressed cost model. </p>
+
+  </div>
+</div>
+<h2 id="a0000000021">4.4 Tangents and neighboring points</h2>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:tangentSlab">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.35</span>
+    <span class="lemma_thmtitle">Paper Lemma 9, lines 2255–2297</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:tangentSlab">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000146"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:activity">Definition 4.8</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Envelope.lean#L86" class="lean_decl">DCH.Parametric.right_contact_in_slab</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Envelope.lean#L98" class="lean_decl">DCH.Parametric.left_contact_in_slab</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> Let \(S'\subseteq S\) have the same lower envelope values at \(t_1{\lt}t_2\). Suppose the query line \(q\) has right contacts \(t\) against \(S\) and \(t'\) against \(S'\). If \(t_1\le t'\le t_2\), then \(t_1\le t\le t_2\). The printed hypothesis repeats \(t_2\) where the first endpoint is \(t_1\). </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000146">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Let \(J(T)=\{ x\mid \forall a\in T,\  q(x)\le a(x)\} \). This is an interval, \(J(S)\subseteq J(S')\), with finite right endpoints the stated contacts. Thus \(t\le t'\). If \(t{\lt}t_1\), the interval \(J(S')\) contains both \(t\) and \(t'\), so contains \(t_1\). Equality of envelope values there gives \(t_1\in J(S)\), a contradiction. The same proof works at the rightmost unbounded slab by taking \(t'=+\infty \) when \(J(S')\) is unbounded above. Reflect the argument for left contacts. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:separator">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.36</span>
+    <span class="lemma_thmtitle">Supporting, separator invariant required by lines 2230–2246</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:separator">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000147"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:query-index">Definition 4.21</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/IntervalTree/Search.lean#L86" class="lean_decl">DCH.IntervalTree.separator_value</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/IntervalTree/Search.lean#L126" class="lean_decl">DCH.IntervalTree.path_min</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> Assume the index is ordered and its stored lines cover the activity intervals on the query domain. At any finite separator between children of a node \(u\), the secondary lines at \(u\) and its ancestors attain the full envelope value at the separator abscissa. In the open gap between consecutive endpoint leaves, the full envelope is attained on the search path throughout the gap. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000147">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>The interval of a line placed below a cut lies strictly on one side of that cut. At the separator itself the coverage witness must therefore belong to an ancestor bucket. For any query coordinate, induct down the routing decisions. An attaining witness is either already in a visited bucket or placed in the chosen subtree. At a stop only the first case is possible. Since the path contains only live lines, the path and full minima agree. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:feasible-descent">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.37</span>
+    <span class="lemma_thmtitle">Feasible right-contact descent</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:feasible-descent">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000148"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:query-index">Definition 4.21</a></li>
+          
+          <li><a href="sect0004.html#lem:tangentSlab">Lemma 4.35</a></li>
+          
+          <li><a href="sect0004.html#lem:separator">Lemma 4.36</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/IntervalTree/Bounds.lean#L79" class="lean_decl">DCH.Parametric.separator_comparison</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/IntervalTree/Search.lean#L148" class="lean_decl">DCH.IntervalTree.search_finite</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/IntervalTree/Search.lean#L220" class="lean_decl">DCH.IntervalTree.search_unbounded</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/IntervalTree/Resident.lean#L123" class="lean_decl">DCH.IntervalTree.Resident.contact_ok</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/IntervalTree/LimitQuery.lean#L37" class="lean_decl">DCH.IntervalTree.Index.Anchored.decisions</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/IntervalTree/LimitQuery.lean#L66" class="lean_decl">DCH.IntervalTree.LimitQuery.search</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/IntervalTree/LimitQuery.lean#L129" class="lean_decl">DCH.IntervalTree.LimitQuery.contact</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> For a feasible query against a represented ordered covering index or a limiting index, descending with the smallest right bound seen so far returns the exact right bound, including \(+\infty \). </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000148">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>At a cut \(c\), the ancestor union attains the envelope. Use the one-cut form of the slab argument in Lemma&#160;<a href="sect0004.html#lem:tangentSlab">4.35</a>. If the ancestor bound reaches \(c\), then either a globally feasible point already lies at or beyond \(c\), or feasibility extends from that point to \(c\) in the ancestor union and hence at \(c\) in the full set. The converse is inclusion. Lean proves this comparison directly in <span class="ttfamily">separator_comparison</span>, allowing infinite bounds. Thus a finite true bound follows its own search path, including at ties. A larger path bound would give a feasible point strictly to its right on the same path, contradicting coverage. An infinite true bound remains infinite in every subset. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:queryDescent">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.38</span>
+    <span class="lemma_thmtitle">Supporting, lines 2207–2253 and 2298–2344</span>
+    <div class="thm_header_extras">
+
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:queryDescent">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000149"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:it">Definition 4.22</a></li>
+          
+          <li><a href="sect0001.html#def:queries">Definition 1.7</a></li>
+          
+          <li><a href="sect0004.html#lem:feasible-descent">Lemma 4.37</a></li>
+          
+          <li><a href="sect0004.html#lem:itPath">Lemma 4.23</a></li>
+          
+          <li><a href="sect0001.html#lem:duality">Lemma 1.8</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><span class="lean_decl">DCH.Parametric.query_contact</span></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p>  If every secondary structure supports logarithmic arbitrary-line queries, the interval tree returns both contacts with the full lower envelope in worst-case \(O(\log N)\), with a distinct result for each missing side. The same construction can identify a stored vertex’s incident neighbors using slope-directed contacts with the vertex’s own dual line. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000149">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p> Carry the smallest right-contact parameter among ancestor answers (the right endpoint of an intersection of feasible intervals). A missing upper bound contributes \(+\infty \). Under the hypothesis of a full contact, all path subsets have a feasible point. Use the separator invariant at the boundaries of the candidate’s child slab. If a finite candidate equals a separator, the path subset attains the true envelope there, yielding a contact immediately whenever the full query is feasible. This handles a run of separators with the same projection. Apply Lemma&#160;<a href="sect0004.html#lem:tangentSlab">4.35</a> to the path union and descend in the slab of its candidate, continuing to the outermost child for an infinite bound. At the terminal position establish that the limiting line is represented on the path, or handle a contact exactly at a separator by the endpoint convention. Verify a finite candidate with one vertical query. Comparing against the full envelope rejects spurious intersections when \(J(S)\) is empty. Keep the smaller-slope attaining line for the right contact and the larger-slope one for the left. An identical query line imposes no inequality on itself. For a stored vertex, the endpoints of the interval where its dual line is minimal identify the adjacent lines. Interior-of-edge contacts correspond to a singleton interval and must be decoded using the boundary policy. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:dynamicQueries">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">4.39</span>
+    <span class="lemma_thmtitle">Supporting, general-position assembly for the main upper bound</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0004.html#lem:dynamicQueries">#</a>
+    
+    <a class="icon proof" href="sect0004.html#a0000000150"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0001.html#def:hull">Definition 1.5</a></li>
+          
+          <li><a href="sect0001.html#def:queries">Definition 1.7</a></li>
+          
+          <li><a href="sect0001.html#def:cost">Definition 1.2</a></li>
+          
+          <li><a href="sec-completion.html#thm:dynamic">Theorem 5.119</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Hull/Main.lean#L11" class="lean_decl">DCH.fullyDynamicHull</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> The dynamic structure in general position supports insertion and deletion in amortized \(O(\log n)\), extreme, tangent and neighboring-vertex queries in worst-case \(O(\log n)\), and uses \(O(n)\) space in the pre-operation live size \(n\) (constant space when empty). </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000150">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Restrict the legal traces of Theorem&#160;<a href="sec-completion.html#thm:dynamic">5.119</a> to inputs in general position. Neither the representation nor the time and space bounds require a choice of perturbation by the caller. Repeated neighbor queries enumerate \(k\) successive vertices in \(O(kL(n))\) time. </p>
+
+  </div>
+</div>
+
+</div> <!--main-text -->
+</div> <!-- content-wrapper -->
+</div> <!-- content -->
+</div> <!-- wrapper -->
+
+<nav class="prev_up_next">
+  <a href="sect0003.html" title="Implementing the merger"><svg  class="icon icon-arrow-left "><use xlink:href="symbol-defs.svg#icon-arrow-left"></use></svg>
+</a>
+  <a href="index.html" title="Dynamic Planar Convex HullA Lean formalization blueprint"><svg  class="icon icon-arrow-up "><use xlink:href="symbol-defs.svg#icon-arrow-up"></use></svg>
+</a>
+  <a href="sec-completion.html" title="Removing general position and assembling the main theorem"><svg  class="icon icon-arrow-right "><use xlink:href="symbol-defs.svg#icon-arrow-right"></use></svg>
+</a>
+</nav>
+
+<script type="text/javascript" src="js/jquery.min.js"></script>
+<script type="text/javascript" src="js/plastex.js"></script>
+<script type="text/javascript" src="js/svgxuse.js"></script>
+</body>
+</html>

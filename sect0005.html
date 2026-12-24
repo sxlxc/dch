@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+  MathJax = { 
+    tex: {
+		    inlineMath: [['$','$'], ['\\(','\\)']]
+	} }
+</script>
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js">
+</script>
+<meta name="generator" content="plasTeX" />
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Decision-tree lower bounds</title>
+<link rel="next" href="sec-scope.html" title="Scope of the formalization" />
+<link rel="prev" href="sec-completion.html" title="Removing general position and assembling the main theorem" />
+<link rel="up" href="index.html" title="Dynamic Planar Convex HullA Lean formalization blueprint" />
+<link rel="stylesheet" href="styles/theme-white.css" />
+<link rel="stylesheet" href="styles/amsthm.css" />
+<link rel="stylesheet" href="styles/blueprint.css" />
+</head>
+
+<body>
+<header>
+<svg  id="toc-toggle" class="icon icon-list-numbered "><use xlink:href="symbol-defs.svg#icon-list-numbered"></use></svg>
+<h1 id="doc_title"><a href="index.html">Dynamic Planar Convex Hull<br />A Lean formalization blueprint</a></h1>
+</header>
+
+<div class="wrapper">
+<nav class="toc">
+<ul class="sub-toc-0">
+<li class="">
+  <a href="sect0001.html"><span class="toc_ref">1</span> <span class="toc_entry">Specification, computation and duality</span></a>
+  <span class="expand-toc">▶</span>
+  <ul class="sub-toc-1">
+     <li class="">
+  <a href="sect0001.html#a0000000009"><span class="toc_ref"></span> <span class="toc_entry">Bounded-record implementation.</span></a>
+ </li>
+
+  </ul>
+ </li>
+<li class="">
+  <a href="sect0002.html"><span class="toc_ref">2</span> <span class="toc_entry">Separation certificates, monotonicity and searches</span></a>
+  <span class="expand-toc">▶</span>
+  <ul class="sub-toc-1">
+     <li class="">
+  <a href="sect0002.html#a0000000012"><span class="toc_ref">2.1</span> <span class="toc_entry">The witnesses carried by a certificate</span></a>
+ </li>
+<li class="">
+  <a href="sect0002.html#a0000000013"><span class="toc_ref">2.2</span> <span class="toc_entry">Changes during a replacement</span></a>
+ </li>
+<li class="">
+  <a href="sect0002.html#a0000000014"><span class="toc_ref">2.3</span> <span class="toc_entry">Temporary arrays and persistent splitters</span></a>
+ </li>
+
+  </ul>
+ </li>
+<li class="">
+  <a href="sect0003.html"><span class="toc_ref">3</span> <span class="toc_entry">Implementing the merger</span></a>
+  <span class="expand-toc">▶</span>
+  <ul class="sub-toc-1">
+     <li class="">
+  <a href="sect0003.html#a0000000015"><span class="toc_ref">3.1</span> <span class="toc_entry">The public interface and the mutable certificate</span></a>
+ </li>
+<li class="">
+  <a href="sect0003.html#a0000000016"><span class="toc_ref">3.2</span> <span class="toc_entry">Sites and local refinement</span></a>
+ </li>
+<li class="">
+  <a href="sect0003.html#a0000000017"><span class="toc_ref">3.3</span> <span class="toc_entry">A complete replacement</span></a>
+ </li>
+
+  </ul>
+ </li>
+<li class="">
+  <a href="sect0004.html"><span class="toc_ref">4</span> <span class="toc_entry">From two chains to a fully dynamic hull</span></a>
+  <span class="expand-toc">▶</span>
+  <ul class="sub-toc-1">
+     <li class="">
+  <a href="sect0004.html#a0000000018"><span class="toc_ref">4.1</span> <span class="toc_entry">Join-Delete and the logarithmic method</span></a>
+ </li>
+<li class="">
+  <a href="sect0004.html#a0000000019"><span class="toc_ref">4.2</span> <span class="toc_entry">Kinetic queries</span></a>
+ </li>
+<li class="">
+  <a href="sect0004.html#a0000000020"><span class="toc_ref">4.3</span> <span class="toc_entry">Parametric queries and the interval tree</span></a>
+ </li>
+<li class="">
+  <a href="sect0004.html#a0000000021"><span class="toc_ref">4.4</span> <span class="toc_entry">Tangents and neighboring points</span></a>
+ </li>
+
+  </ul>
+ </li>
+<li class="">
+  <a href="sec-completion.html"><span class="toc_ref">5</span> <span class="toc_entry">Removing general position and assembling the main theorem</span></a>
+  <span class="expand-toc">▶</span>
+  <ul class="sub-toc-1">
+     <li class="">
+  <a href="sec-completion.html#a0000000022"><span class="toc_ref"></span> <span class="toc_entry">Kinetic heap construction in Section 3.5.</span></a>
+ </li>
+<li class="">
+  <a href="sec-completion.html#a0000000023"><span class="toc_ref"></span> <span class="toc_entry">The outer hierarchy in Section 3.6.</span></a>
+ </li>
+
+  </ul>
+ </li>
+<li class=" active current">
+  <a href="sect0005.html"><span class="toc_ref">6</span> <span class="toc_entry">Decision-tree lower bounds</span></a>
+  <span class="expand-toc">▼</span>
+  <ul class="sub-toc-1 active">
+     <li class="">
+  <a href="sect0005.html#a0000000024"><span class="toc_ref">6.1</span> <span class="toc_entry">Unnumbered consequences and the predecessor trade-off</span></a>
+ </li>
+
+  </ul>
+ </li>
+<li class="">
+  <a href="sec-scope.html"><span class="toc_ref">7</span> <span class="toc_entry">Scope of the formalization</span></a>
+  <span class="expand-toc">▶</span>
+  <ul class="sub-toc-1">
+     <li class="">
+  <a href="sec-scope.html#sec:results"><span class="toc_ref">7.1</span> <span class="toc_entry">Formal results and assumptions</span></a>
+ </li>
+<li class="">
+  <a href="sec-scope.html#a0000000025"><span class="toc_ref">7.2</span> <span class="toc_entry">Corrections and their scope</span></a>
+ </li>
+<li class="">
+  <a href="sec-scope.html#a0000000026"><span class="toc_ref">7.3</span> <span class="toc_entry">Alternative constructions in the paper</span></a>
+ </li>
+<li class="">
+  <a href="sec-scope.html#a0000000027"><span class="toc_ref">7.4</span> <span class="toc_entry">Interface conventions and corrections</span></a>
+ </li>
+
+  </ul>
+ </li>
+<li><a href="dep_graph_document.html">Dependency graph</a></li>
+<li><a href="https://github.com/sxlxc/dch/blob/main/print/print.pdf">Blueprint PDF</a></li>
+<li><a href="https://github.com/sxlxc/dch">GitHub repository</a></li>
+</ul>
+</nav>
+
+<div class="content">
+<div class="content-wrapper">
+
+
+<div class="main-text">
+<h1 id="a0000000006">6 Decision-tree lower bounds</h1>
+<p> Paper Section 11 is logically independent of the merger. Use base-two logarithms. The size for a batch of \(n\) insertions is its insertion count. When the bound is stated in the current cardinality, appeal to monotonicity or ensure that every insertion is fresh. Charge at least one unit per operation and interpret the asymptotic insertion conclusion as a lower bound by a positive constant times \(\max (1,\log (n/q(n)))\). </p>
+<div class="definition_thmwrapper theorem-style-definition" id="def:disjoint">
+  <div class="definition_thmheading">
+    <span class="definition_thmcaption">
+    Definition
+    </span>
+    <span class="definition_thmlabel">6.1</span>
+    <span class="definition_thmtitle">Paper Definition 27, lines 4574–4580</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0005.html#def:disjoint">#</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0001.html#def:model">Definition 1.1</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/Components.lean#L18" class="lean_decl">DCH.Lower.DisjointInput</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="definition_thmcontent">
+  <p> \(W_{n,k}\subseteq \mathbb R^{n+k}\) consists of \((x,y)\) with \(y_1{\lt}\cdots {\lt}y_k\) and \(x_i\ne y_j\) for every \(i,j\). The \(x_i\) may repeat. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:ben-or">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">6.2</span>
+    <span class="lemma_thmtitle">External theorem, Ben-Or 1983, Theorem 3</span>
+    <div class="thm_header_extras">
+
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0005.html#lem:ben-or">#</a>
+    
+    <a class="icon proof" href="sect0005.html#a0000000271"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0001.html#def:model">Definition 1.1</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/PathVariety.lean#L156" class="lean_decl">DCH.AlgebraicTree.component_bound_of_quadrics</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p>  For the algebraic computation trees in the chosen instruction model, a tree of height \(h\) deciding a set in \(\mathbb R^d\) with \(N\) connected components satisfies \(N\le 2^h3^{d+h}\) (the form used at line 4600). </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000271">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>The original proof cites this inequality externally. Lean checks the algebraic tree semantics and the path-to-quadrics reduction (<span class="ttfamily">component_bound_of_quadrics</span>). The explicit bound of Lemma&#160;<a href="sect0005.html#lem:disjoint-lb">6.3</a> follows independently from the checked gap-box argument below. The real-RAM simulation uses binary real tests and discrete control of addresses. A primitive arbitrary real-to-integer conversion would require a different lower-bound model. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:disjoint-lb">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">6.3</span>
+    <span class="lemma_thmtitle">Paper Lemma 28, lines 4582–4619</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0005.html#lem:disjoint-lb">#</a>
+    
+    <a class="icon proof" href="sect0005.html#a0000000272"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0005.html#def:disjoint">Definition 6.1</a></li>
+          
+          <li><a href="sect0001.html#def:model">Definition 1.1</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/FixedGaps.lean#L202" class="lean_decl">DCH.Lower.disjoint_height</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> For \(10\le k\le n\), every algebraic computation tree deciding \(W_{n,k}\) has height at least \((n\log _2 k)/57\). </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000272">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>The paper fixes \(y_j=j\) and places each \(x_i\) independently in one of the \(k+1\) gaps. Its gap index is locally constant on all of \(W_{n,k}\) by the signs of \(x_i-y_j\). Hence the \((k+1)^n\) witnesses lie in distinct connected components even when \(y\) varies. Taking logarithms of Ben-Or’s inequality gives \((1+\log _2 3)h\ge n\log _2(k+1)-(n+k)\log _2 3\). Use \(n+k\le 2n\), \(k\ge 10\), and \((1-\log _{10}9)/(1+\log _2 3){\gt}1/57\) (certify the last constant by rational interval bounds). The argument uses connected components, so no path-connectedness conversion is required. </p>
+<p>The Lean proof uses a separate counting argument and proves the same constant. Fix the \(k\) separator coordinates at widely spaced constants. On an accepting path of height \(h\), encode the run by simultaneous quadratic equations in \(n+2h\) variables. Each open gap box containing a witness has no path solution on its walls. A small coercive degree-six perturbation of the sum of squared equations attains a minimum in the interior of each such box. The resulting gradient equations have leading terms \(x_i^5\) and remainders of degree at most three. Reducing monomials modulo these equations and interpolating on any finite family of solutions bounds their number by \(5^{n+2h}\). There are at most \(2^h\) paths. Taking logarithms of \((k+1)^n\le 2^h5^{n+2h}\) gives the stated \(1/57\) bound for every \(k\ge 10\). </p>
+
+  </div>
+</div>
+<div class="definition_thmwrapper theorem-style-definition" id="def:membership">
+  <div class="definition_thmheading">
+    <span class="definition_thmcaption">
+    Definition
+    </span>
+    <span class="definition_thmlabel">6.4</span>
+    <span class="definition_thmtitle">Paper Definition 29, lines 4622–4629</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0005.html#def:membership">#</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0001.html#def:model">Definition 1.1</a></li>
+          
+          <li><a href="sect0001.html#def:cost">Definition 1.2</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/Calls.lean#L126" class="lean_decl">DCH.Lower.MembershipSpec</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/Calls.lean#L144" class="lean_decl">DCH.Lower.MembershipBatchBudget</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="definition_thmcontent">
+  <p> Maintain a finite set of reals under insertion, with membership returning a Boolean. A kinetic trace has nondecreasing query keys, with unrestricted insertions. For this reduction insertion of an existing key is idempotent. After \(n\) insertions, a batch of \(k\) queries with previously deposited credit is governed by the joint bound \(nI(n)+kq(n)\); analogous bounds use a uniform insertion budget when insertions have arbitrary finite cost. </p>
+
+  </div>
+</div>
+<div class="theorem_thmwrapper theorem-style-plain" id="thm:kin-memb-lb">
+  <div class="theorem_thmheading">
+    <span class="theorem_thmcaption">
+    Theorem
+    </span>
+    <span class="theorem_thmlabel">6.5</span>
+    <span class="theorem_thmtitle">Paper Theorem 30, lines 4631–4684</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0005.html#thm:kin-memb-lb">#</a>
+    
+    <a class="icon proof" href="sect0005.html#a0000000273"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0005.html#def:membership">Definition 6.4</a></li>
+          
+          <li><a href="sect0005.html#lem:disjoint-lb">Lemma 6.3</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/MembershipBounds.lean#L42" class="lean_decl">DCH.Lower.kinetic_membership_insert</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="theorem_thmcontent">
+  <p>  On the algebraic real-RAM, if the insertion and kinetic membership budgets are \(I(n),q(n)\), respectively, then \(I(n)=\Omega (\log (n/q(n)))\). Here the manuscript’s operation name kinetic-find-min denotes a membership test in this reduction. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000273">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Fix \(n\). Choose \(k=\lfloor n/q(n)\rfloor \) with \(q(n)\ge 1\). For \(k{\lt}10\) the constant operation charge suffices. Otherwise test the order of \(y\) in \(O(k)\) time, insert all \(x_i\), and reject on a successful membership query in the sorted sequence \(y\). This decides \(W_{n,k}\). From \(nI(n)+O(k)+kq(n)\ge (n/57)\log k\) (up to simulation constants), \(kq(n)\le n\) and \(k\le n\), obtain the result, absorbing the floor and additive constant when the logarithm is large. An upper cost stated in distinct current size needs a nondecreasing envelope if \(x_i\) repeat. </p>
+
+  </div>
+</div>
+<div class="theorem_thmwrapper theorem-style-plain" id="thm:memb-lb">
+  <div class="theorem_thmheading">
+    <span class="theorem_thmcaption">
+    Theorem
+    </span>
+    <span class="theorem_thmlabel">6.6</span>
+    <span class="theorem_thmtitle">Paper Theorem 31, lines 4687–4726</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0005.html#thm:memb-lb">#</a>
+    
+    <a class="icon proof" href="sect0005.html#a0000000274"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0005.html#def:membership">Definition 6.4</a></li>
+          
+          <li><a href="sect0005.html#lem:disjoint-lb">Lemma 6.3</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/MembershipBounds.lean#L60" class="lean_decl">DCH.Lower.membership_query</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="theorem_thmcontent">
+  <p> Unrestricted semidynamic membership needs \(q(k)=\Omega (\log k)\) amortized time per query, for any finite uniform worst-case preprocessing budget on \(k\) insertions. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000274">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Let \(I_k\) bound the initialization charge for \(k\) insertions, including any credit usable by later queries. Choose integer \(n\ge I_k+k\) of that order. Sort-check and insert the \(k\) ordered \(y_j\), then ask the \(n\) unrestricted queries \(x_i\). This reverses the roles of the two lists. The depth bound gives \(O(k+I_k)+nq(k)\ge (n/57)\log k\) up to constant simulation factors. Divide by \(n\). Under trace amortization use an insertion budget for the entire mixed trace, not just actual build time if preprocessing can end with uncharged potential. </p>
+
+  </div>
+</div>
+<div class="corollary_thmwrapper theorem-style-plain" id="cor:pred-lb">
+  <div class="corollary_thmheading">
+    <span class="corollary_thmcaption">
+    Corollary
+    </span>
+    <span class="corollary_thmlabel">6.7</span>
+    <span class="corollary_thmtitle">Paper Corollary 32, lines 4728–4745</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0005.html#cor:pred-lb">#</a>
+    
+    <a class="icon proof" href="sect0005.html#a0000000275"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0005.html#def:membership">Definition 6.4</a></li>
+          
+          <li><a href="sect0005.html#thm:kin-memb-lb">Theorem 6.5</a></li>
+          
+          <li><a href="sect0005.html#thm:memb-lb">Theorem 6.6</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/Predecessor.lean#L83" class="lean_decl">DCH.Lower.predecessor_bounds</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="corollary_thmcontent">
+  <p> Semidynamic predecessor with a missing-answer option satisfies \(q(n)=\Omega (\log n)\) and \(I(n)=\Omega (\log (n/q(n)))\) with the preceding size convention. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000275">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Membership is equivalent to equality between the query and the returned predecessor. The same implementation accepts a monotone sequence of keys. </p>
+
+  </div>
+</div>
+<div class="theorem_thmwrapper theorem-style-plain" id="thm:kin-heap-lb">
+  <div class="theorem_thmheading">
+    <span class="theorem_thmcaption">
+    Theorem
+    </span>
+    <span class="theorem_thmlabel">6.8</span>
+    <span class="theorem_thmtitle">Paper Theorem 33, lines 4747–4769</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0005.html#thm:kin-heap-lb">#</a>
+    
+    <a class="icon proof" href="sect0005.html#a0000000276"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0004.html#def:activity">Definition 4.8</a></li>
+          
+          <li><a href="sect0001.html#def:cost">Definition 1.2</a></li>
+          
+          <li><a href="sect0005.html#lem:disjoint-lb">Lemma 6.3</a></li>
+          
+          <li><a href="sect0005.html#lem:fresh-lb">Lemma 6.9</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/KineticHeap.lean#L68" class="lean_decl">DCH.Lower.kinetic_heap_insert</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="theorem_thmcontent">
+  <p> A kinetic heap with these insertion and find-min budgets satisfies \(I(n)=\Omega (\log (n/q(n)))\). </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000276">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Insert \(\ell _a(t)=a^2-2at\), the tangent to \(-t^2\) at \(a\). Since \(\ell _a(b)+b^2=(a-b)^2\), testing the attained minimum at \(b\) decides membership. Use insertion handles for repeated lines, or the idempotent-key interface above. For a fresh-lines-only interface the thickened decision sets in Lemma&#160;<a href="sect0005.html#lem:fresh-lb">6.9</a> give the same result. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:fresh-lb">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">6.9</span>
+    <span class="lemma_thmtitle">Fresh-insertion variant for the public hull interface, supporting</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0005.html#lem:fresh-lb">#</a>
+    
+    <a class="icon proof" href="sect0005.html#a0000000277"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0001.html#def:queries">Definition 1.7</a></li>
+          
+          <li><a href="sect0001.html#def:cost">Definition 1.2</a></li>
+          
+          <li><a href="sect0005.html#lem:disjoint-lb">Lemma 6.3</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/Amortized.lean#L95" class="lean_decl">DCH.Lower.fresh_extreme_reduction</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p>  Even when every inserted point must be new, an extreme-query structure with nondecreasing budgets \(I,q\) satisfies the insertion lower bound. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000277">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>This alternative reduction closes a precondition mismatch between Sections 2.1 and 11. For fixed \(n,k\) insert the distinct points \(p_i=(x_i,-x_i^2-i)\) for \(1\le i\le n\). Reject unless \(y_1{\lt}\cdots {\lt}y_k\). For each sorted \(y_j=b\) query direction \((2b,1)\). Accept exactly when all tests give \(b^2-\max _i(2b,1)\cdot p_i{\gt}n+1\). The quantity tested is \(\min _i((x_i-b)^2+i)\). Thus acceptance excludes every equality \(x_i=y_j\). For \(y_j=4(n+1)j\) each of the \(k+1\) gaps has a representative more than \(\sqrt{n+1}\) from every \(y_j\). All \((k+1)^n\) independent choices are accepted and lie in different components by the gap-index argument. The checked fixed-separator box count in Lemma&#160;<a href="sect0005.html#lem:disjoint-lb">6.3</a> applies to the thickened decision set with the same numerical constant. The time analysis of Theorem 30 now uses only fresh inserts. For the kinetic variant insert the distinct lines \(\ell _i(t)=x_i^2+i-2x_it\) and query them at the increasing times \(t=b\). Adding \(b^2\) to their minimum gives the same squared-distance test. Use this variant for the insertion clause only. </p>
+
+  </div>
+</div>
+<div class="theorem_thmwrapper theorem-style-plain" id="thm:lower">
+  <div class="theorem_thmheading">
+    <span class="theorem_thmcaption">
+    Theorem
+    </span>
+    <span class="theorem_thmlabel">6.10</span>
+    <span class="theorem_thmtitle">Paper Theorem 2, lines 308–315 and 4783–4794</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0005.html#thm:lower">#</a>
+    
+    <a class="icon proof" href="sect0005.html#a0000000278"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0001.html#def:queries">Definition 1.7</a></li>
+          
+          <li><a href="sect0001.html#def:cost">Definition 1.2</a></li>
+          
+          <li><a href="sect0001.html#def:model">Definition 1.1</a></li>
+          
+          <li><a href="sect0005.html#lem:disjoint-lb">Lemma 6.3</a></li>
+          
+          <li><a href="sect0005.html#lem:fresh-lb">Lemma 6.9</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/Amortized.lean#L109" class="lean_decl">DCH.semidynamicLowerBound</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="theorem_thmcontent">
+  <p> Any insertion-only planar convex hull structure on the algebraic real-RAM answering extreme queries with nondecreasing amortized budgets \(I(n)\ge 1\) for insertion and \(q(n)\ge 1\) for querying satisfies \(q(n)=\Omega (\log n)\) and \(I(n)=\Omega (\log (n/q(n)))\). </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000278">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Use the parabola reduction through duality for the kinetic insertion bound and unrestricted membership for the query bound. The query-bound reduction inserts only the strictly ordered keys \(y_j\) and therefore respects fresh insertion. For the fresh-only insertion bound use the distinct tagged points above. If \(q(n)=O(n^{1-\varepsilon })\) for fixed \(\varepsilon {\gt}0\), the insertion bound is \(\Omega (\log n)\). </p>
+
+  </div>
+</div>
+<div class="corollary_thmwrapper theorem-style-plain" id="cor:extreme-witness">
+  <div class="corollary_thmheading">
+    <span class="corollary_thmcaption">
+    Corollary
+    </span>
+    <span class="corollary_thmlabel">6.11</span>
+    <span class="corollary_thmtitle">A physical witness for the extreme-query model</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0005.html#cor:extreme-witness">#</a>
+    
+    <a class="icon proof" href="sect0005.html#a0000000279"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sec-completion.html#thm:dynamic">Theorem 5.119</a></li>
+          
+          <li><a href="sect0001.html#def:model">Definition 1.1</a></li>
+          
+          <li><a href="sect0001.html#def:cost">Definition 1.2</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/Pointer.lean#L108" class="lean_decl">DCH.Lower.Pointer.program</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/PointerStep.lean#L57" class="lean_decl">DCH.Lower.Pointer.advance</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/PointerCall.lean#L90" class="lean_decl">DCH.Lower.Pointer.simulation</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/Transfer.lean#L89" class="lean_decl">DCH.Lower.Simulation.transfer</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/Extreme.lean#L14" class="lean_decl">DCH.Lower.extremeProgram_exists</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="corollary_thmcontent">
+  <p> The insertion and extreme-query operations of a physical hull program satisfying Theorem&#160;<a href="sec-completion.html#thm:dynamic">5.119</a> can be simulated on the algebraic real-RAM. In particular there exists a program satisfying the extreme-query specification with both trace budgets equal to \(L(n)\) up to uniform factors. This is the interface used in Theorem&#160;<a href="sect0005.html#thm:lower">6.10</a>. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000279">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Discrete control stores the program counter, pointer addresses, record layout and indices of real registers. Each new scalar occupies a fresh register. Copying a scalar copies its index. The only real-dependent control changes use sign tests. Each pointer instruction costs at most two RAM steps, including the subtraction used to compare scalars. The simulation relates the two heaps field by field and preserves the allocator’s choice of address. Argument and result handling adds at most ten steps per call. Determinism gives a matching pointer trace for each legal RAM trace starting empty. Since \(L(n)\ge 1\), the additive cost per call fits in the trace budget. The simulation may retain old real registers and asserts no space bound. </p>
+
+  </div>
+</div>
+<h2 id="a0000000024">6.1 Unnumbered consequences and the predecessor trade-off</h2>
+<div class="theorem_thmwrapper theorem-style-plain" id="thm:tangent-only-lb">
+  <div class="theorem_thmheading">
+    <span class="theorem_thmcaption">
+    Theorem
+    </span>
+    <span class="theorem_thmlabel">6.12</span>
+    <span class="theorem_thmtitle">Tangent-only lower bound, paper lines 4805–4815</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0005.html#thm:tangent-only-lb">#</a>
+    
+    <a class="icon proof" href="sect0005.html#a0000000280"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0005.html#lem:disjoint-lb">Lemma 6.3</a></li>
+          
+          <li><a href="sect0001.html#def:queries">Definition 1.7</a></li>
+          
+          <li><a href="sect0001.html#def:cost">Definition 1.2</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/Tangent.lean#L333" class="lean_decl">DCH.Lower.semidynamic_tangent_lower_bound</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="theorem_thmcontent">
+  <p>  An insertion-only algebraic real-RAM returning the two hull tangents satisfies both trade-offs in Theorem&#160;<a href="sect0005.html#thm:lower">6.10</a>. It suffices to return one point on the counterclockwise contact ray for queries strictly below the entire hull. Insertions may require fresh points. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000280">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>In the paper’s construction a query with \(b=0\) may land on an input vertex, and repeated source keys give repeated hull insertions. Lean proves the stated bounds directly for the fresh interface. Write \(u(a)=1+a^2\). For a batch of \(m\) insertions, insert \((-u(a_i)^2-i,u(a_i))\) with one-based tags. These points are distinct. At key \(b\) ask for the counterclockwise tangent from \(Q=(u(b)^2-(m+1),0)\). Every input lies above the query axis, so \(Q\) is exterior even for a singleton. Write \(p\) for the returned contact. Its ray maximizes \((p_x-Q_x)/p_y\). Thus \(p_x+2u(b)p_y{\lt}Q_x\) holds exactly when \((u(a_i)-u(b))^2+i{\gt}m+1\) for every \(i\). This assertion excludes \(a_i=b\). All fixed-gap witnesses have positive coordinates separated by at least \(2(n+1)\) across the two input lists, so the test succeeds when either list supplies the inserted points. Points of opposite sign away from the witnesses may map to the same \(u\); the resulting accepted set still lies in \(W_{n,k}\) and contains every required witness. Apply Lemma&#160;<a href="sect0005.html#lem:disjoint-lb">6.3</a>’s counting argument in each batch order. Lean compiles the arithmetic tests and charges their RAM simulation. The public-face projection is <span class="ttfamily">DCH.Lower.validAnswer_tangentOracle</span>. </p>
+
+  </div>
+</div>
+<div class="corollary_thmwrapper theorem-style-plain" id="cor:log-tradeoffs">
+  <div class="corollary_thmheading">
+    <span class="corollary_thmcaption">
+    Corollary
+    </span>
+    <span class="corollary_thmlabel">6.13</span>
+    <span class="corollary_thmtitle">Paper lines 4796–4802</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0005.html#cor:log-tradeoffs">#</a>
+    
+    <a class="icon proof" href="sect0005.html#a0000000281"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    <button class="modal"><svg  class="icon icon-mindmap "><use xlink:href="symbol-defs.svg#icon-mindmap"></use></svg>
+</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Uses</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="sect0005.html#thm:lower">Theorem 6.10</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/Consequences.lean#L17" class="lean_decl">DCH.Lower.logarithmic_insert_of_sublinear_queries</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/Consequences.lean#L43" class="lean_decl">DCH.Lower.query_of_loglog_insert</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="corollary_thmcontent">
+  <p>  If \(q(n)=O(n^{1-\varepsilon })\) with \(\varepsilon {\gt}0\), then \(I(n)=\Omega (\log n)\). If \(I(n)=O(\log \log n)\), then \(q(n)=\Omega (n/(\log n)^d)\) for some constant \(d{\gt}0\). </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000281">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Take logarithms of the first query bound and substitute in the insertion inequality. The unit cost absorbs the constant term. For the second assertion exponentiate the insertion inequality in base two. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:fixed-tradeoff">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">6.14</span>
+    <span class="lemma_thmtitle">Section 11.1, fixed tree capacity</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0005.html#lem:fixed-tradeoff">#</a>
+    
+    <a class="icon proof" href="sect0005.html#a0000000282"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/Tradeoff.lean#L122" class="lean_decl">DCH.Lower.Tradeoff.insert_correct</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/Tradeoff.lean#L180" class="lean_decl">DCH.Lower.Tradeoff.predecessor_correct</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> For fixed positive capacity \(s\), predecessor insertion takes \(O(\log (2+s))\) record visits and query takes \(O((1+n/s)\log (2+s))\) visits after \(n\) insertions. </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000282">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Maintain one active red-black tree, its insertion count, and a list of completed trees. Count stored keys idempotently, closing the active tree after \(s\) insertion calls. There are exactly \(\lfloor n/s\rfloor \) completed trees. Query each tree and take the maximum of its optional predecessors. The proof counts the recursion in Batteries red-black insertion and predecessor search and the list traversal. For fresh insertions \(n\) equals the current set cardinality. </p>
+
+  </div>
+</div>
+<div class="lemma_thmwrapper theorem-style-plain" id="lem:jump-tradeoff">
+  <div class="lemma_thmheading">
+    <span class="lemma_thmcaption">
+    Lemma
+    </span>
+    <span class="lemma_thmlabel">6.15</span>
+    <span class="lemma_thmtitle">Counterexample to changing capacity, lines 4873–4894</span>
+    <div class="thm_header_extras">
+
+    
+    ✓
+        </div>
+    <div class="thm_header_hidden_extras">
+
+    <a class="icon proof" href="sect0005.html#lem:jump-tradeoff">#</a>
+    
+    <a class="icon proof" href="sect0005.html#a0000000283"><svg  class="icon icon-cogs "><use xlink:href="symbol-defs.svg#icon-cogs"></use></svg>
+</a>
+    
+    
+    
+    <button class="modal lean">L∃∀N</button>
+        <div class="modal-container">
+      <div class="modal-content">
+        <header>
+          <h1>Lean declarations</h1>
+          <button class="closebtn"><svg  class="icon icon-cross "><use xlink:href="symbol-defs.svg#icon-cross"></use></svg>
+</button>
+        </header>
+        
+        <ul class="uses">
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/CapacityJumps.lean#L118" class="lean_decl">DCH.Lower.Tradeoff.changing_capacity_counterexample</a></li>
+          
+          <li><a href="https://github.com/sxlxc/dch/blob/b7489be8e1c633223aba7c28626e6252da207bd0/DCH/Lower/CapacityJumps.lean#L61" class="lean_decl">DCH.Lower.Tradeoff.capacityHistory_exists</a></li>
+          
+        </ul>
+    
+      </div>
+    </div>
+
+    
+        </div>
+  </div>
+  <div class="lemma_thmcontent">
+  <p> There is a single nondecreasing positive capacity function \(s\) for which the paper’s two-list strategy requires more than \(C(n/s(n))\lfloor \log _2 s(n)\rfloor \) per-tree queries at arbitrarily large \(n\), for every \(C\). </p>
+
+  </div>
+</div>
+<div class="proof_wrapper" id="a0000000283">
+  <div class="proof_heading">
+    <span class="proof_caption">
+    Proof
+    </span>
+    <span class="expand-proof">▼</span>
+  </div>
+  <div class="proof_content">
+  <p>Let \(m_j=2^{2^j}\) and set \(s\) to the last milestone crossed, with \(s(1)=1\). At \(n=m_{j+1}=m_j^2\), all \(n-1\) preceding insertions used capacity at most \(m_j\) and no operation combines two occupied trees. Thus at least \(m_j\) trees survive the jump. The printed envelope at the jump is \(\log _2 n=2^{j+1}\). Their ratio grows without bound. Arbitrarily many queries can follow the jump at fixed size, defeating even an amortized estimate with finite preprocessing credit. Lean’s occupancy transition permits any nonfull tree to receive the insertion. </p>
+
+  </div>
+</div>
+<p> Section 12 lists worst-case updates and reporting \(k\) adjacent vertices in \(O(k+\log n)\) among open questions of this version.  </p>
+
+</div> <!--main-text -->
+</div> <!-- content-wrapper -->
+</div> <!-- content -->
+</div> <!-- wrapper -->
+
+<nav class="prev_up_next">
+  <a href="sec-completion.html" title="Removing general position and assembling the main theorem"><svg  class="icon icon-arrow-left "><use xlink:href="symbol-defs.svg#icon-arrow-left"></use></svg>
+</a>
+  <a href="index.html" title="Dynamic Planar Convex HullA Lean formalization blueprint"><svg  class="icon icon-arrow-up "><use xlink:href="symbol-defs.svg#icon-arrow-up"></use></svg>
+</a>
+  <a href="sec-scope.html" title="Scope of the formalization"><svg  class="icon icon-arrow-right "><use xlink:href="symbol-defs.svg#icon-arrow-right"></use></svg>
+</a>
+</nav>
+
+<script type="text/javascript" src="js/jquery.min.js"></script>
+<script type="text/javascript" src="js/plastex.js"></script>
+<script type="text/javascript" src="js/svgxuse.js"></script>
+</body>
+</html>
