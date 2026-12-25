@@ -10,7 +10,8 @@ public import Mathlib.Data.Nat.Log
 public import Cslib.Foundations.Semantics.LTS.Execution
 
 /-! Jacob and Brodal, Dynamic Planar Convex Hull, Theorem 1.
-One finite program maintains a set of planar points from the empty state.
+One finite program maintains a set of planar points from the empty state
+for every legal history and every choice of fresh allocation addresses.
 For pre-operation size n, peak space is O(1+n), queries take O(log(n+2))
 worst-case time and updates take O(log(n+2)) amortized time even with queries
 between them. Exact real arithmetic costs one step. See Palomar.Spec. -/
@@ -131,13 +132,9 @@ structure State (M : PointerMachine) where
   pc : Fin M.labels
   reg : Fin M.registers → Word
   heap : Finmap (fun _ : ℕ => Record M)
-/-- Addresses are abstract names. A deterministic allocator uses a fresh name above
-all current names. The program can compare pointers only for equality. -/
-def State.fresh (s : State M) : ℕ :=
-  @Finset.sup ℕ ℕ (@Lattice.toSemilatticeSup ℕ (@DistribLattice.toLattice ℕ instDistribLatticeNat))
-    Nat.instOrderBot s.heap.keys Nat.succ
-/-- Execute one instruction. Halt and invalid accesses have no successor. -/
-noncomputable def step (M : PointerMachine) (s : State M) : Option (State M) :=
+/-- Execute one instruction given an address for allocation. The caller
+of this definition constrains it to be outside the current heap. -/
+noncomputable def stepAt (M : PointerMachine) (a : ℕ) (s : State M) : Option (State M) :=
   let setReg dst value := Function.update s.reg dst value
   match M.code s.pc with
   | .halt => none
@@ -154,8 +151,8 @@ noncomputable def step (M : PointerMachine) (s : State M) : Option (State M) :=
     let .scalar b := s.reg y | none
     return {s with pc := if a < b then yes else no}
   | .alloc dst k =>
-    some {pc := k, reg := setReg dst (.ptr s.fresh),
-          heap := s.heap.insert s.fresh (fun _ => .nil)}
+    some {pc := k, reg := setReg dst (.ptr a),
+          heap := s.heap.insert a (fun _ => .nil)}
   | .release ptr k => do
     let .ptr a := s.reg ptr | none
     guard (a ∈ s.heap)
@@ -168,21 +165,33 @@ noncomputable def step (M : PointerMachine) (s : State M) : Option (State M) :=
     let .ptr a := s.reg ptr | none
     let record ← s.heap.lookup a
     return {s with pc := k, heap := s.heap.insert a (Function.update record f (s.reg src))}
-/-- A label records the program counter of one executed instruction. -/
-def transitions (M : PointerMachine) : Cslib.LTS M.State (Fin M.labels) :=
-  ⟨fun s pc t => pc = s.pc ∧ M.step s = some t⟩
-/-- A call terminates at a halt instruction. Stuck ill-typed states cannot return.
-The witness records every intermediate state and hence every transient allocation. -/
-structure Call (M : PointerMachine) (initial final : M.State) where
+
+/-- All choices lead to a successful return within the specified bounds.
+An invalid instruction cannot supply the required successor. -/
+def Must (M : PointerMachine) (post : M.State → Prop) (peak : ℕ) : ℕ → M.State → Prop
+  | 0, s => s.heap.keys.card ≤ peak ∧ M.code s.pc = .halt ∧ post s
+  | n+1, s => s.heap.keys.card ≤ peak ∧ ((M.code s.pc = .halt ∧ post s) ∨
+      ∀ a, a ∉ s.heap.keys → ∃ t, M.stepAt a s = some t ∧ Must M post peak n t)
+
+/-- Each allocation may select any address outside the current live heap.
+The address argument has no effect on other instructions. -/
+def opaqueTransitions (M : PointerMachine) : Cslib.LTS M.State (Fin M.labels) :=
+  ⟨fun s pc t => pc = s.pc ∧ ∃ a, a ∉ s.heap.keys ∧ M.stepAt a s = some t⟩
+
+/-- A concrete terminating execution for one sequence of allocation choices. -/
+structure OpaqueCall (M : PointerMachine) (initial final : M.State) where
   instructions : List (Fin M.labels)
   states : List M.State
-  exec : M.transitions.Execution initial instructions final states
+  exec : M.opaqueTransitions.Execution initial instructions final states
   halted : M.code final.pc = .halt
-/-- Transitions before halt. -/
-def Call.time {M : PointerMachine} {initial final : M.State} (call : M.Call initial final) := call.instructions.length
-/-- Maximum live heap size over all states in a call. -/
-def Call.space {M : PointerMachine} {initial final : M.State} (call : M.Call initial final) :=
+
+def OpaqueCall.time {M : PointerMachine} {initial final : M.State}
+    (call : M.OpaqueCall initial final) := call.instructions.length
+
+def OpaqueCall.space {M : PointerMachine} {initial final : M.State}
+    (call : M.OpaqueCall initial final) :=
   call.states.foldl (fun peak s => max peak s.heap.keys.card) 0
+
 end PointerMachine
 /-- A transition of a public operation records its verified number of primitive steps
 in the second label component. The state list includes the initial and final states. -/
@@ -261,7 +270,7 @@ answer. The correctness predicate below separately requires legal operations to
 return successfully and preserve the representation. -/
 def operations (P : HullProgram) : Cslib.LTS (P.machine.State × Finset Point) (HullOp × ℕ) :=
   ⟨fun (s,S) (op,cost) (t,T) =>
-    op.legal S ∧ T = op.apply S ∧ ∃ call : P.machine.Call (start P s op) t, cost = call.time⟩
+    op.legal S ∧ T = op.apply S ∧ ∃ call : P.machine.OpaqueCall (start P s op) t, cost = call.time⟩
 /-- Operations subject to the worst-case bound. -/
 def IsQuery (op : HullOp) : Prop :=
   op.casesOn (fun _ => False) (fun _ => False) (fun _ => True) (fun _ => True) (fun _ => True)
@@ -271,13 +280,15 @@ def updateCharge (op : HullOp) (n : ℕ) : ℕ :=
 /-- Total actual time spent on insertions and deletions. -/
 def updateTime (labels : List (HullOp × ℕ)) : ℕ :=
   (labels.map fun (op, time) => updateCharge op time).sum
-/-- Correctness, uniform space (including mid-call), totality, per-query time
-and trace amortization, with size measured immediately before the operation. -/
+/-- All fresh choices must lead to a halt. Every resulting call must satisfy
+correctness, peak space, and per-query time, and every mixed trace must
+satisfy both amortized bounds. Sizes are measured before the operation. -/
 structure Spec (P : HullProgram) (rep : P.machine.State → Finset Point → Prop)
     (C : ℕ) : Prop where
   init : rep P.empty ∅
-  total : ∀ s S (op : HullOp), rep s S → op.legal S → ∃ t, Nonempty (P.machine.Call (start P s op) t)
-  correct : ∀ s S (op : HullOp) t, rep s S → op.legal S → ∀ call : P.machine.Call (start P s op) t,
+  total : ∀ s S (op : HullOp), rep s S → op.legal S →
+    ∃ time, P.machine.Must (fun _ => True) (C * (1 + S.card)) time (start P s op)
+  correct : ∀ s S (op : HullOp) t, rep s S → op.legal S → ∀ call : P.machine.OpaqueCall (start P s op) t,
     rep t (op.apply S) ∧ (∃ a, returns P t a ∧ ValidAnswer S op a) ∧
       call.space ≤ C * (1 + S.card) ∧ (IsQuery op → call.time ≤ C * logBudget S.card)
   amortized : AmortizedBound (operations P) (P.empty, ∅) (fun s _ => logBudget s.2.card)
@@ -291,7 +302,8 @@ def ExistsWithBounds : Prop := ∃ (P : HullProgram) (rep : P.machine.State → 
 end Palomar
 
 set_option warningAsError false in
-/-- One program and one representation invariant suffice for every legal history. -/
+/-- One program and one invariant suffice for every legal history and every
+sequence of fresh addresses, including arbitrary reuse after release. -/
 theorem Palomar.fullyDynamicHull : Palomar.ExistsWithBounds := by
   sorry
 end DCH

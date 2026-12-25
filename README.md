@@ -2,9 +2,9 @@
 
 A Lean 4 formalization of results from [*Dynamic Planar Convex Hull*](https://arxiv.org/abs/1902.11169v1) by Riko Jacob and Gerth Stølting Brodal.
 
-The main theorem proves that a geometric pointer machine can maintain the convex hull of a changing set of planar points in **linear space**. Insertions and deletions take **amortized O(log n)** time. Extreme-point, tangent, and neighboring-point queries each take **worst-case O(log n)** time. The model charges one step for exact real addition, subtraction, or multiplication.
+The main theorem proves that one fixed geometric pointer program maintains the convex hull of a changing set of planar points in **linear space**. It works for every legal operation sequence and every choice of fresh addresses, including immediate reuse after release. Insertions and deletions take **amortized O(log n)** time. Extreme-point, tangent, and neighboring-point queries each take **worst-case O(log n)** time. The model charges one step for exact real addition, subtraction, or multiplication.
 
-[Proof blueprint (PDF)](print/print.pdf) · [Hull specification](DCH/Hull.lean) · [Machine model](DCH/Machine.lean)
+[Proof blueprint (PDF)](print/print.pdf) · [Hull specification](DCH/Opaque/Transfer.lean) · [Machine semantics](DCH/Opaque/Model.lean) · [Geometry and interface](DCH/Hull.lean)
 
 ## Main results
 
@@ -14,7 +14,9 @@ The main theorem proves that a geometric pointer machine can maintain the convex
 | Theorem 2 | [`DCH.semidynamicLowerBound`](DCH/Lower/Amortized.lean) | Lower bounds on extreme-point queries and the insertion–query trade-off in the algebraic real-RAM model |
 | Theorem 4 | [`DCH.Merger.existsWithBounds`](DCH/Unified/Merger/Theorem.lean) | Linear-space merger with amortized linear construction and output-sensitive replacement on either chain |
 
-In [`HullProgram.Spec`](DCH/Hull.lean), *n* is the number of points just before an operation. The update bound excludes queries from both the time charged and the budget, even when queries occur between updates. The space bound includes temporary allocations.
+In [`HullProgram.OpaqueSpec`](DCH/Opaque/Transfer.lean), *n* is the number of points just before an operation. The update bound excludes queries from both the time charged and the budget, even when queries occur between updates. The space bound includes temporary allocations.
+
+The [virtual machine](DCH/Machine.lean) used in the construction assigns deterministic identifiers. The [compiler](DCH/Opaque/Compile.lean) represents each live or still referenced identifier by a distinct physical record. This preserves equality tests even when the virtual program retains a pointer after release. At each physical allocation, any address outside the current heap is admissible. [`PointerMachine.Must`](DCH/Opaque/Model.lean) requires termination for every such choice.
 
 ## Scope
 
@@ -36,6 +38,8 @@ lake env lean Verify.lean
 ```
 
 The first command fetches precompiled mathlib dependencies. The build checks all modules imported by [`DCH.lean`](DCH.lean). [`Verify.lean`](Verify.lean) prints the axiom dependencies of the three main theorems and fails if any imported DCH declaration depends on an axiom outside `propext`, `Classical.choice`, and `Quot.sound`.
+
+To check the Palomar target and the lower-bound witness, run `lake build Challenge Solution DCH.Lower.Extreme`. [Challenge.lean](Challenge.lean) contains the independent statement with a proof placeholder. [Solution.lean](Solution.lean) proves that statement from the strengthened hull theorem.
 
 <details>
 <summary>Rebuild the blueprint</summary>

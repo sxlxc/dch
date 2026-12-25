@@ -2178,22 +2178,76 @@ Lemma~\ref{lem:spine-global} converts the history bound to a live-size
 bound and gives the public machine.
 \end{proof}
 
+\begin{lemma}[Compilation for arbitrary fresh addresses]
+\label{lem:opaque-allocation}\lean{DCH.Opaque.Rep,DCH.Opaque.card_support,DCH.Opaque.Links.link,DCH.Opaque.Links.unlink,DCH.Opaque.Rep.allocate,DCH.Opaque.Rep.retire,DCH.Opaque.Program.sound,DCH.Opaque.interpreter,DCH.Opaque.Interpreter.simulation,DCH.HullProgram.transfer,DCH.Opaque.compile}\uses{def:model,def:cost}\leanok
+Given a fixed virtual hull program, there is one finite physical program
+and a constant $K$ depending only on the virtual program. From related
+states, if a virtual call takes $t$ instructions with peak heap size $s$,
+then every choice of fresh physical addresses leads to a halt in at most
+$K(1+t)$ instructions using at most $K(1+s)$ records. The final states
+are related and the physical output carries the same scalar answer.
+The relation holds at initialization.
+\end{lemma}
+\begin{proof}\leanok
+Represent each virtual identifier by a separate physical record, called a
+slot, as long as the identifier is live or occurs in a virtual register
+or live field. Distinct represented identifiers have distinct slots.
+Store the virtual identifier as an exact scalar in its slot. Each simulated
+word has a second field or register containing its physical pointer if
+it is a pointer, and null otherwise. This lets the program update reference
+counts using just the given instructions. The count includes one reference
+for being live. An overwrite adds the new reference before dropping the
+old one, including when both refer to the same slot. Release first clears
+the virtual fields and drops their references, then removes the slot from
+the live list and drops its ownership reference. A zero count frees the
+physical record. A retained virtual pointer keeps its slot, with the data
+fields cleared.
+
+Maintain two doubly linked lists in increasing order of virtual identifier,
+one of live slots and one of all slots. Read the last live identifier and
+add one, or take zero if the live list is empty. If this identifier already
+has a slot, that slot is the immediate successor of the last live slot in
+the full list, or the first slot if none is live. One scalar equality test
+on a nonnull candidate suffices. Reactivate a match. Otherwise allocate a
+fresh physical record and splice it into that position. Any address outside
+the physical heap extends the correspondence while preserving all represented
+identifiers. Virtual pointer equality therefore works even across release
+and reallocation, independently of physical address reuse.
+
+With $R$ registers, $F$ fields and $h$ live virtual records there are at
+most $R+(F+1)h$ slots at instruction boundaries. Each instruction expands
+to a bounded block, since even clearing all $F$ fields takes a fixed
+number of operations. The block length also bounds the number of transient
+allocations. Compile the blocks, branches and input and output copies to
+finite machine code. Induction over the virtual call establishes
+\texttt{Must} with the stated bounds. For a mixed trace, match each
+physical call to its virtual call on the same operation and set. Since
+$L(n)\ge 1$, the additive overhead fits the logarithmic budget. Summing
+the per-call inequalities over the update indices alone gives the separate
+update bound, even with arbitrarily many intervening queries.
+\end{proof}
+
 \begin{theorem}[Paper Theorem 1, lines 296--305]
-\label{thm:dynamic}\lean{DCH.fullyDynamicHull,DCH.HullProgram.Spec.amortizedUpdates}\uses{def:queries,def:cost}\leanok
-There exists a linear-space fully dynamic planar convex hull data
-structure on the geometric pointer machine. Starting empty, on each valid
-trace it supports insertion and deletion at amortized cost $O(L(n))$ and
+\label{thm:dynamic}\lean{DCH.fullyDynamicHull,DCH.HullProgram.OpaqueExistsWithBounds,DCH.HullProgram.OpaqueSpec.total,DCH.HullProgram.OpaqueSpec.run,DCH.HullProgram.OpaqueSpec.correct,DCH.HullProgram.OpaqueSpec.amortizedUpdates}\uses{def:queries,def:cost}\leanok
+One fixed geometric pointer program maintains the fully dynamic planar
+convex hull starting from the empty state. For every legal operation
+sequence and every choice of fresh addresses, each call terminates with a
+valid answer and preserves the representation of the updated set.
+It supports insertion and deletion at amortized cost $O(L(n))$ and
 extreme-point, tangent and neighboring-point queries in worst-case
 $O(L(n))$, with $n$ the pre-operation cardinality. On a mixed trace,
 let $U$ be the set of insertion and deletion indices. The update bound
 $\sum_{i\in U}t_i\le C_0+C\sum_{i\in U}L(n_i)$ excludes queries
-from both sums. Live space is $O(1+n)$.
+from both sums. Peak live space during each call is $O(1+n)$, including
+all temporary records. All constants are independent of the choices.
 \end{theorem}
-\begin{proof}\uses{thm:merger,lem:spine-rounds}\leanok
+\begin{proof}\uses{thm:merger,lem:spine-rounds,lem:opaque-allocation}\leanok
 Theorem~\ref{thm:merger} supplies the physical merger, including the
 moving-boundary routine of Lemma~\ref{lem:spine-faces}. Applying
-Lemma~\ref{lem:spine-rounds} gives one fixed program starting from
-the empty state, with the claimed bounds on every valid trace.
+Lemma~\ref{lem:spine-rounds} gives the virtual program with the
+claimed bounds. Compile it once by Lemma~\ref{lem:opaque-allocation}.
+The physical invariant relates the current machine state to a virtual
+state representing the same point set.
 \end{proof}
 
 \paragraph{Kinetic heap construction in Section 3.5.}

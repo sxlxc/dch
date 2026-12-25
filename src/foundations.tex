@@ -16,7 +16,7 @@ bootstrap on a different query interface. The real-RAM lower bound (2)
 has its own proof starting at paper Definition 27.
 
 \begin{definition}[Geometric and machine primitives, paper Section 2.2]
-\label{def:model}\lean{DCH.Point,DCH.PointerMachine,DCH.PointerMachine.Word,DCH.PointerMachine.Instruction,DCH.PointerMachine.step,DCH.PointerMachine.Call.time,DCH.PointerMachine.Call.space,DCH.AlgebraicTree,DCH.RealRAM.unroll_correct,DCH.RealRAM.decidesWithin_unroll}\leanok
+\label{def:model}\lean{DCH.Point,DCH.PointerMachine,DCH.PointerMachine.Word,DCH.PointerMachine.Instruction,DCH.PointerMachine.stepAt,DCH.PointerMachine.opaqueTransitions,DCH.PointerMachine.Must,DCH.PointerMachine.Must.realize,DCH.PointerMachine.OpaqueCall.time,DCH.PointerMachine.OpaqueCall.space,DCH.PointerMachine.step,DCH.AlgebraicTree,DCH.RealRAM.unroll_correct,DCH.RealRAM.decidesWithin_unroll}\leanok
 Use $P=\mathbb R\times\mathbb R$ for exact coordinates. A fixed program has
 finitely many registers, fields per record and instruction labels. Each
 word is null, a real scalar or an opaque address. The program can copy
@@ -27,6 +27,27 @@ these operations, including homogeneous coordinates for intersections.
 A specification referring to a list index, minimum
 or cardinality needs an implementation before it can be charged constant
 time. Keep the abstract finite set and locator interpretation as ghost data.
+
+At each allocation the environment may choose any address outside the
+current live heap, including an address released earlier. It may base the
+choice on the entire execution so far. The new record has all fields null.
+Pointers admit equality tests but no ordering, arithmetic or conversion
+between scalars and addresses. Release removes the record and leaves
+other words untouched. Thus a retained pointer could detect reuse by
+equality. Theorem~\ref{thm:dynamic} requires success for every choice.
+The predicate \texttt{Must} checks the space cap at each state. Within
+the remaining instruction budget, the program must halt with the required
+postcondition or take a valid step for every fresh choice and satisfy the
+same obligation with one fewer step. At budget zero it must halt.
+Induction on this budget gives an actual finite call following any
+allocator that selects a fresh address from the current and past states.
+
+For the intermediate construction use the same instructions with a
+deterministic \emph{virtual} allocator. It returns zero on an empty heap
+and one more than the largest live virtual identifier otherwise.
+The routine and framing proofs below use this convention.
+Lemma~\ref{lem:opaque-allocation} compiles the completed program to the
+physical semantics above.
 
 For the lower bound use a separate deterministic algebraic computation tree.
 At fixed input dimension it evaluates arithmetic nodes over real registers
@@ -47,7 +68,7 @@ would require tagged results. The machine charges for the actual tests in
 each routine.
 
 \begin{definition}[Trace costs and size parameters, paper Sections 2.2 and 3.3]
-\label{def:cost}\lean{DCH.CostedTrace,DCH.AmortizedBound,DCH.HullProgram.updateTime,DCH.HullProgram.Spec.amortizedUpdates}\uses{def:model}\leanok
+\label{def:cost}\lean{DCH.CostedTrace,DCH.AmortizedBound,DCH.HullProgram.updateTime,DCH.HullProgram.opaqueOperations,DCH.HullProgram.OpaqueSpec.amortizedUpdates}\uses{def:model}\leanok
 An implementation consists of operations on finite heaps, with a representation
 relation between reachable heaps and abstract states. A primitive step
 increments time. Live space counts allocated, unreleased bounded-size
@@ -62,6 +83,9 @@ on each reachable state, including repeated queries without intervening updates.
 For Theorem~1, if $U$ indexes the updates in a mixed trace, the additional
 bound is $\sum_{i\in U}t_i\le C_0+C\sum_{i\in U} L(n_i)$.
 Query transitions remain in the trace and contribute zero to both sums.
+The constants work simultaneously for all legal traces and all choices
+of fresh addresses. Each operation label records the actual number of
+instructions in its call.
 During an epoch use a separate parameter for the number inserted or an
 epoch size cap. A secondary structure has its own size parameter.
 \end{definition}
@@ -79,7 +103,7 @@ allocation names a live record. Addresses that stay live keep their
 names under this simulation.
 \end{lemma}
 \begin{proof}\leanok
-Translate every data pointer of the callee by a fixed offset above the
+In the virtual machine, translate every data pointer of the callee by a fixed offset above the
 caller heap. The fresh-address operation and release commute with this
 translation on every step, including later reuse of a released address.
 For interleaved heaps, extend the current address correspondence at

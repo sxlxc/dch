@@ -13,6 +13,8 @@ uses the local repair and dispatch in
 Lemmas~\ref{lem:spine-passes}--\ref{lem:spine-rounds}.
 Lemma~\ref{lem:spine-global} uses the physical secondary heap to rebuild
 the chart, and Lemma~\ref{lem:hull-program-assembly} gives public dispatch.
+Lemma~\ref{lem:opaque-allocation} compiles this program for arbitrary
+fresh physical addresses.
 Lemmas~\ref{lem:physical-index-edits}, \ref{lem:physical-global},
 \ref{lem:physical-registry} and~\ref{lem:physical-controller} describe
 a separate reduction through a supplied editor and journal commands.
@@ -29,22 +31,30 @@ the stored representation for the next edit. At a deep pivot a
 local edit under the covering shortcut suffices. Both paths pay
 for the work and leave credit for later operations.
 \begin{itemize}
-\item \textbf{Model and public interface.} The finite pointer program in
+\item \textbf{Model and public interface.} The finite instruction set in
 \texttt{DCH/Machine.lean} addresses a fixed field through a pointer held
-in a register. A finite cslib execution counts primitive instructions and
-retains the intermediate heaps for a peak-space bound. The amortization
-lemma telescopes the potential over a trace. \texttt{DCH/Hull.lean}
-formulates Theorem~1 with fixed input and output registers, terminating
-calls from every represented state, exact maximal contact faces, and a
-separate time bound on each query. Lemma~\ref{lem:bounded-heap-frame}
+in a register. The physical semantics in \texttt{DCH/Opaque/Model.lean}
+allow the allocator to choose any address outside the current heap at
+every step. The specification in \texttt{DCH/Opaque/Transfer.lean}
+uses the fixed input and output registers and geometric answers of
+\texttt{DCH/Hull.lean}. It requires termination for every admissible
+choice, exact maximal contact faces and a separate time bound on each
+query. A finite cslib execution counts primitive instructions and
+retains the intermediate heaps for a peak-space bound.
+In the virtual construction Lemma~\ref{lem:bounded-heap-frame}
 embeds native calls above arbitrary caller-owned records. It preserves
 the instruction sequence, protects the caller's registers and records,
 and adds exactly their record count to the callee's peak heap size.
 The same lemma gives an initially interleaved placement when all
 pointer words visible at allocation refer to live records. This extra
 condition permits the simulator to change names at reallocation
-without changing the result of pointer equality. Direction queries cover every vector in the dot-product formula of Section~2, including zero. Neighboring-point queries take a strict hull vertex on a nonempty set. The theorem quantifies over one fixed
-program and one representation valid throughout a legal trace.
+without changing the result of pointer equality. Theorem~\ref{thm:dynamic}
+has no such liveness premise. The compiler retains a physical slot for
+each virtual identifier still in use. Direction queries cover every
+vector in the dot-product formula of Section~2, including zero.
+Neighboring-point queries take a strict hull vertex on a nonempty set.
+One program and one representation work for all legal traces and
+allocation choices.
 \item \textbf{Public queries and a concrete upper hull.}
 The insertion-only red-black tree updates its actual upper-vertex records
 and their two neighbors. It supports directed arbitrary-line queries and

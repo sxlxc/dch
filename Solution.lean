@@ -38,7 +38,7 @@ answer. The correctness predicate below separately requires legal operations to
 return successfully and preserve the representation. -/
 def operations (P : HullProgram) : Cslib.LTS (P.machine.State × Finset Point) (HullOp × ℕ) :=
   ⟨fun (s,S) (op,cost) (t,T) =>
-    op.legal S ∧ T = op.apply S ∧ ∃ call : P.machine.Call (start P s op) t, cost = call.time⟩
+    op.legal S ∧ T = op.apply S ∧ ∃ call : P.machine.OpaqueCall (start P s op) t, cost = call.time⟩
 /-- Operations subject to the worst-case bound. -/
 def IsQuery (op : HullOp) : Prop :=
   op.casesOn (fun _ => False) (fun _ => False) (fun _ => True) (fun _ => True) (fun _ => True)
@@ -48,13 +48,15 @@ def updateCharge (op : HullOp) (n : ℕ) : ℕ :=
 /-- Total actual time spent on insertions and deletions. -/
 def updateTime (labels : List (HullOp × ℕ)) : ℕ :=
   (labels.map fun (op, time) => updateCharge op time).sum
-/-- Correctness, uniform space (including mid-call), totality, per-query time
-and trace amortization, with size measured immediately before the operation. -/
+/-- All fresh choices must lead to a halt. Every resulting call must satisfy
+correctness, peak space, and per-query time, and every mixed trace must
+satisfy both amortized bounds. Sizes are measured before the operation. -/
 structure Spec (P : HullProgram) (rep : P.machine.State → Finset Point → Prop)
     (C : ℕ) : Prop where
   init : rep P.empty ∅
-  total : ∀ s S (op : HullOp), rep s S → op.legal S → ∃ t, Nonempty (P.machine.Call (start P s op) t)
-  correct : ∀ s S (op : HullOp) t, rep s S → op.legal S → ∀ call : P.machine.Call (start P s op) t,
+  total : ∀ s S (op : HullOp), rep s S → op.legal S →
+    ∃ time, P.machine.Must (fun _ => True) (C * (1 + S.card)) time (start P s op)
+  correct : ∀ s S (op : HullOp) t, rep s S → op.legal S → ∀ call : P.machine.OpaqueCall (start P s op) t,
     rep t (op.apply S) ∧ (∃ a, returns P t a ∧ ValidAnswer S op a) ∧
       call.space ≤ C * (1 + S.card) ∧ (IsQuery op → call.time ≤ C * logBudget S.card)
   amortized : AmortizedBound (operations P) (P.empty, ∅) (fun s _ => logBudget s.2.card)
@@ -75,7 +77,7 @@ theorem Palomar.fullyDynamicHull : Palomar.ExistsWithBounds := by
   have start_eq : Palomar.start P = P.start := by
     funext s op
     cases op <;> rfl
-  have ops : Palomar.operations P = P.operations := by
+  have ops : Palomar.operations P = P.opaqueOperations := by
     unfold Palomar.operations
     rw [start_eq]
     rfl

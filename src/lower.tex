@@ -169,9 +169,9 @@ $\varepsilon>0$, the insertion bound is $\Omega(\log n)$.
 \end{proof}
 
 \begin{corollary}[A physical witness for the extreme-query model]
-\label{cor:extreme-witness}\lean{DCH.Lower.Pointer.program,DCH.Lower.Pointer.advance,DCH.Lower.Pointer.simulation,DCH.Lower.Simulation.transfer,DCH.Lower.extremeProgram_exists}\uses{thm:dynamic,def:model,def:cost}\leanok
-The insertion and extreme-query operations of a physical hull program
-satisfying Theorem~\ref{thm:dynamic} can be simulated on the algebraic
+\label{cor:extreme-witness}\lean{DCH.virtualFullyDynamicHull,DCH.Lower.Pointer.program,DCH.Lower.Pointer.advance,DCH.Lower.Pointer.simulation,DCH.Lower.Simulation.transfer,DCH.Lower.extremeProgram_exists}\uses{lem:spine-rounds,def:model,def:cost}\leanok
+The insertion and extreme-query operations of the deterministic virtual
+hull program used to prove Theorem~\ref{thm:dynamic} can be simulated on the algebraic
 real-RAM. In particular there exists a program satisfying the extreme-query
 specification with both trace budgets equal to $L(n)$ up to uniform
 factors. This is the interface used in Theorem~\ref{thm:lower}.
@@ -183,7 +183,7 @@ register. Copying a scalar copies its index. The only real-dependent
 control changes use sign tests. Each pointer instruction costs at most
 two RAM steps, including the subtraction used to compare scalars. The
 simulation relates the two heaps field by field and preserves the
-allocator's choice of address. Argument and result handling adds at
+virtual allocator's choice of identifier. Argument and result handling adds at
 most ten steps per call. Determinism gives a matching pointer trace for
 each legal RAM trace starting empty. Since $L(n)\ge 1$, the additive
 cost per call fits in the trace budget. The simulation may retain old

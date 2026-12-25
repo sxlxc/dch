@@ -6,7 +6,8 @@ project:
   license: "CC0-1.0"
   description: >-
     A single geometric pointer machine maintains the convex hull of a finite
-    set of planar points under insertions and deletions. With n points just
+    set of planar points under insertions and deletions for every choice of
+    fresh addresses, including immediate reuse. With n points just
     before an operation, it uses O(n+1) live records, including temporary
     allocations. Updates take amortized O(log(n+2)) time. Extreme-point,
     tangent and neighboring-vertex queries take worst-case O(log(n+2)) time.
@@ -31,7 +32,9 @@ sources:
     author_endorsement: not-contacted
 status:
   scope: >-
-    DCH.fullyDynamicHull starts from an empty set. Insertions require a new
+    DCH.fullyDynamicHull starts from an empty set. One fixed program must
+    terminate with a valid answer for every legal history and every choice
+    of addresses outside the live heap at each allocation. Insertions require a new
     point and deletions require a present point. On a nonempty hull, a
     neighbor query requires a hull vertex. An extreme query returns any
     maximizer. Tangent queries distinguish exterior, interior and boundary

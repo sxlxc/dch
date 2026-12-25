@@ -14,7 +14,7 @@ with a logarithmic budget on mixed traces, starting from the empty set. -/
 theorem extremeProgram_exists :
     ∃ (C : Type) (Q : ExtremeProgram C), ∃ rep, ExtremeSpec Q rep ∧
       ExtremeAmortizedBound Q (fun n => ↑(logBudget n)) (fun n => ↑(logBudget n)) := by
-  obtain ⟨P,rep,K,spec⟩ := fullyDynamicHull
+  obtain ⟨P,rep,K,spec⟩ := virtualFullyDynamicHull
   exact ⟨_,_,(Pointer.simulation P).transfer spec⟩
 
 end DCH.Lower
